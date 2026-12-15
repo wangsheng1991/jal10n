@@ -1,0 +1,157 @@
+{
+  "$schema": "../../manifest/schema/v1.json",
+  "schema_version": 1,
+  "channel": "stable",
+  "updated_at": "2026-12-15T12:30:00Z",
+  "games": [
+    {
+      "id": "custom:learn-to-code-rpg",
+      "title": "Learn to Code RPG",
+      "aliases": [
+        "LearnToCodeRPG"
+      ],
+      "platforms": [
+        "standalone"
+      ],
+      "executables": [
+        {
+          "name": "LearnToCodeRPG.exe",
+          "arch": "x64"
+        },
+        {
+          "name": "renpy.exe",
+          "arch": "x64"
+        }
+      ],
+      "engine": "renpy",
+      "capture": {
+        "display_mode": [
+          "windowed",
+          "borderless"
+        ],
+        "hook_priority": "ocr_first",
+        "regions": [
+          {
+            "id": "dialogue",
+            "label": "Bottom translucent dialogue panel (name + body text)",
+            "kind": "dialogue",
+            "rect": {
+              "x": 0.225,
+              "y": 0.74,
+              "w": 0.77,
+              "h": 0.185
+            },
+            "text_language": "en",
+            "input": "ocr",
+            "ocr_profile": "game_ui_default",
+            "poll_interval_ms": 200
+          },
+          {
+            "id": "speaker",
+            "label": "Blue speaker name line above the body text",
+            "kind": "speaker_name",
+            "rect": {
+              "x": 0.228,
+              "y": 0.748,
+              "w": 0.222,
+              "h": 0.056
+            },
+            "text_language": "en",
+            "input": "ocr"
+          }
+        ]
+      },
+      "speakers": {
+        "detect": "name_line",
+        "region": "speaker",
+        "patterns": [
+          "^(?P<speaker>[A-Z][\\w' .-]{1,24})$"
+        ],
+        "fallback_voice": "zh_female_young_01"
+      },
+      "glossary": [
+        {
+          "source": "Learn to Code RPG",
+          "target": "Learn to Code RPG",
+          "match": "exact",
+          "note": "keep the game's own title"
+        },
+        {
+          "source": "Python",
+          "target": "Python",
+          "match": "word",
+          "note": "programming language name"
+        },
+        {
+          "source": "GitHub",
+          "target": "GitHub",
+          "match": "word",
+          "note": "keep latin form"
+        },
+        {
+          "source": "freeCodeCamp",
+          "target": "freeCodeCamp",
+          "match": "word",
+          "note": "keep latin form"
+        },
+        {
+          "source": "raccoons",
+          "target": "浣熊",
+          "match": "word"
+        },
+        {
+          "source": "coding interview",
+          "target": "编程面试",
+          "match": "word"
+        },
+        {
+          "source": "coding",
+          "target": "编程",
+          "match": "word"
+        },
+        {
+          "source": "interviewer",
+          "target": "面试官",
+          "match": "word"
+        }
+      ],
+      "voices": [
+        {
+          "speaker": "Interviewer",
+          "voice": "zh_female_mature_01",
+          "emotion": "calm"
+        },
+        {
+          "speaker": "Lydia",
+          "voice": "zh_female_young_01",
+          "emotion": "neutral"
+        },
+        {
+          "speaker": "*",
+          "voice": "zh_female_young_01"
+        }
+      ],
+      "overlay": {
+        "plate_mode": "sample_bg",
+        "font_family": "Microsoft YaHei UI",
+        "text_color": "#1b1f27",
+        "max_font_px": 26,
+        "line_height": 1.35,
+        "padding_px": 8
+      },
+      "compatibility": {
+        "anti_cheat": "none",
+        "known_issues": [
+          "Verified windowed with Ren'Py 8.6.2 at 1920x1080 desktop (client 1739x978). Other resolutions need the region checked again."
+        ]
+      },
+      "provenance": {
+        "verified_by": "default_agent",
+        "verified_at": "2026-12-15T12:30:00Z",
+        "client_version": "0.2.0",
+        "source": "real-game verification on freeCodeCamp/LearnToCodeRPG (BSD-3-Clause) run with Ren'Py 8.6.2",
+        "notes": "Dialogue and speaker rectangles measured from live OCR boxes on the first interview scene."
+      }
+    }
+  ]
+}

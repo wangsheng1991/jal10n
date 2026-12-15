@@ -1,0 +1,178 @@
+{
+  "$schema": "../../manifest/schema/v1.json",
+  "schema_version": 1,
+  "channel": "stable",
+  "updated_at": "2026-12-15T07:20:00Z",
+  "games": [
+    {
+      "id": "custom:your-turn-to-die",
+      "title": "Your Turn To Die -Death Game By Majority-",
+      "aliases": [
+        "Your Turn To Die",
+        "Your Turn To Die -Death Game By Majority-",
+        "YTTD",
+        "Kimi ga Shine"
+      ],
+      "platforms": [
+        "standalone"
+      ],
+      "executables": [
+        {
+          "name": "Game.exe",
+          "arch": "x86"
+        }
+      ],
+      "engine": "rpgmaker-mv",
+      "capture": {
+        "display_mode": [
+          "windowed"
+        ],
+        "hook_priority": "ocr_first",
+        "regions": [
+          {
+            "id": "dialogue",
+            "label": "Bottom message window plus the name box above it (text area only)",
+            "kind": "dialogue",
+            "rect": {
+              "x": 0.007,
+              "y": 0.596,
+              "w": 0.985,
+              "h": 0.401
+            },
+            "text_language": "en",
+            "input": "ocr",
+            "ocr_profile": "game_ui_default",
+            "poll_interval_ms": 200,
+            "exclude": [
+              {
+                "x": 0.01,
+                "y": 0.836,
+                "w": 0.24,
+                "h": 0.16
+              },
+              {
+                "x": 0.78,
+                "y": 0.598,
+                "w": 0.21,
+                "h": 0.112
+              }
+            ],
+            "notes": "exclude[0] masks the persistent bottom-left 'Data' save button (x 8..204, y 522..622); exclude[1] masks the right-hand choice window (x 636..807, y 373..443) that is drawn above the message box."
+          },
+          {
+            "id": "speaker",
+            "label": "Name box at the left edge above the message window",
+            "kind": "speaker_name",
+            "rect": {
+              "x": 0.008,
+              "y": 0.598,
+              "w": 0.47,
+              "h": 0.104
+            },
+            "text_language": "en",
+            "input": "ocr"
+          }
+        ]
+      },
+      "speakers": {
+        "detect": "name_line",
+        "region": "speaker",
+        "patterns": [
+          "^(?P<speaker>[A-Za-z0-9?.!'-]+(?: [A-Za-z0-9?.!'-]+){0,2})$"
+        ],
+        "fallback_voice": "zh_female_young_01"
+      },
+      "glossary": [
+        {
+          "source": "majority vote",
+          "target": "多数决",
+          "match": "word",
+          "note": "the game's core rule (多数決)"
+        },
+        {
+          "source": "majority votes",
+          "target": "多数决",
+          "match": "word"
+        },
+        {
+          "source": "Sara",
+          "target": "纱良",
+          "match": "word",
+          "note": "Sara Chidouin, protagonist"
+        },
+        {
+          "source": "Joe",
+          "target": "乔",
+          "match": "word",
+          "note": "Joe Tazuna, Sara's classmate"
+        },
+        {
+          "source": "Ryoko",
+          "target": "凉子",
+          "match": "word",
+          "note": "Joe's girlfriend"
+        }
+      ],
+      "voices": [
+        {
+          "speaker": "Sara",
+          "voice": "zh_female_young_01",
+          "emotion": "neutral"
+        },
+        {
+          "speaker": "Joe",
+          "voice": "zh_male_young_01",
+          "emotion": "neutral"
+        },
+        {
+          "speaker": "Mr. Blue",
+          "voice": "zh_male_calm_01"
+        },
+        {
+          "speaker": "Mr Blue",
+          "voice": "zh_male_calm_01"
+        },
+        {
+          "speaker": "Ms. Red",
+          "voice": "zh_female_mature_01"
+        },
+        {
+          "speaker": "Ms Red",
+          "voice": "zh_female_mature_01"
+        },
+        {
+          "speaker": "???",
+          "voice": "zh_female_calm_01"
+        },
+        {
+          "speaker": "*",
+          "voice": "zh_female_young_01"
+        }
+      ],
+      "overlay": {
+        "plate_mode": "sample_bg",
+        "font_family": "Microsoft YaHei UI",
+        "text_color": "#f4f6fb",
+        "max_font_px": 24,
+        "line_height": 1.35,
+        "padding_px": 6
+      },
+      "compatibility": {
+        "anti_cheat": "none",
+        "known_issues": [
+          "Verified windowed at the game's native 816x624 client (Electron/NW.js 'Game.exe', RPG Maker MV). Regions are normalised, so a resized window should follow, but only 816x624 was verified.",
+          "The English fan release's 24 px UI font is anti-aliased and OCR-friendly, but word spacing is occasionally lost ('fine!I Listen!') and a capital 'I' is occasionally read as 'T' or '1'.",
+          "The Data save button stays visible (dimmed) in the bottom-left corner during dialogue; region.exclude[0] drops it. The choice window is drawn above the message box and is dropped by region.exclude[1] (choices themselves are not translated).",
+          "Z is the reliable confirm key in dialogue (Enter works in menus, left click = confirm, right click = cancel, Ctrl = skip text, F5/F12 are not used)."
+        ]
+      },
+      "provenance": {
+        "verified_by": "default_agent",
+        "verified_at": "2026-12-15T07:10:00Z",
+        "client_version": "0.2.0",
+        "source": "Your Turn To Die -Death Game By Majority- (Nankidai, English fan release, freeware) launched via Game.exe",
+        "notes": "Rectangles measured from the rendered message window at 816x624: outer box x 0..815, y 444..623; name box x 0..113/127, y 372..443; text starts at x 21, y 467. Clean 5-line run in docs/verification/2026-12-15_your_turn_to_die_session.json: speakers Joe/Sara all correct, OCR 140-452 ms, detect->overlay 331-623 ms, detect->first audio 574-843 ms; exclude[0]/exclude[1] kept the Data button and choices out of every utterance."
+      }
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+{
+  "$schema": "../schema/v1.json",
+  "schema_version": 1,
+  "channel": "stable",
+  "updated_at": "2026-12-14T10:00:00Z",
+  "games": [
+    {
+      "id": "steam:292030",
+      "title": "The Witcher 3: Wild Hunt",
+      "aliases": [
+        "Witcher 3",
+        "TW3"
+      ],
+      "platforms": [
+        "steam",
+        "gog",
+        "epic"
+      ],
+      "executables": [
+        {
+          "name": "witcher3.exe",
+          "arch": "x64"
+        }
+      ],
+      "engine": "redengine3",
+      "capture": {
+        "display_mode": [
+          "borderless",
+          "windowed"
+        ],
+        "hook_priority": "ocr_first",
+        "regions": [
+          {
+            "id": "dialogue",
+            "label": "Bottom dialogue plate with speaker name",
+            "kind": "dialogue",
+            "rect": {
+              "x": 0.04,
+              "y": 0.63,
+              "w": 0.92,
+              "h": 0.31
+            },
+            "text_language": "en",
+            "input": "ocr",
+            "poll_interval_ms": 250,
+            "ocr_profile": "outlined_text"
+          },
+          {
+            "id": "speaker",
+            "label": "Speaker name strip above the body text",
+            "kind": "speaker_name",
+            "rect": {
+              "x": 0.05,
+              "y": 0.635,
+              "w": 0.5,
+              "h": 0.055
+            },
+            "input": "ocr",
+            "poll_interval_ms": 250
+          }
+        ]
+      },
+      "speakers": {
+        "detect": "name_line",
+        "region": "speaker",
+        "patterns": [
+          "^(?P<speaker>[A-Z][\\w' -]{1,24})$"
+        ],
+        "fallback_voice": "zh_male_calm_01"
+      },
+      "glossary": [
+        {
+          "source": "Nilfgaard",
+          "target": "尼弗迦德",
+          "match": "word",
+          "case_sensitive": false,
+          "added_by": "seed"
+        },
+        {
+          "source": "Kaer Morhen",
+          "target": "凯尔莫罕",
+          "match": "exact",
+          "added_by": "seed"
+        },
+        {
+          "source": "Wild Hunt",
+          "target": "狂猎",
+          "match": "exact",
+          "added_by": "seed"
+        },
+        {
+          "source": "Ciri",
+          "target": "希里",
+          "match": "word",
+          "added_by": "seed"
+        },
+        {
+          "source": "Yennefer",
+          "target": "叶奈法",
+          "match": "word",
+          "added_by": "seed"
+        },
+        {
+          "source": "Geralt",
+          "target": "杰洛特",
+          "match": "word",
+          "added_by": "seed"
+        }
+      ],
+      "voices": [
+        {
+          "speaker": "Geralt",
+          "voice": "zh_male_deep_01",
+          "emotion": "calm"
+        },
+        {
+          "speaker": "Yennefer",
+          "voice": "zh_female_mature_01",
+          "emotion": "calm"
+        },
+        {
+          "speaker": "Ciri",
+          "voice": "zh_female_young_01",
+          "emotion": "neutral"
+        },
+        {
+          "speaker": "*",
+          "voice": "zh_male_calm_01"
+        }
+      ],
+      "overlay": {
+        "plate_mode": "sample_bg",
+        "font_family": "Microsoft YaHei UI",
+        "max_font_px": 26,
+        "line_height": 1.35,
+        "padding_px": 8
+      },
+      "compatibility": {
+        "anti_cheat": "none",
+        "known_issues": [
+          "Exclusive fullscreen needs borderless toggle; documented in onboarding."
+        ]
+      },
+      "provenance": {
+        "verified_by": "schema-draft",
+        "verified_at": "2026-12-14T10:00:00Z",
+        "notes": "Regions are a draft layout for review, not yet measured on a live build."
+      }
+    },
+    {
+      "id": "steam:412830",
+      "title": "Steins;Gate",
+      "aliases": [
+        "SteinsGate"
+      ],
+      "platforms": [
+        "steam"
+      ],
+      "executables": [
+        {
+          "name": "SteinsGate.exe",
+          "arch": "x86"
+        }
+      ],
+      "engine": "nitroplus",
+      "capture": {
+        "display_mode": [
+          "windowed",
+          "borderless"
+        ],
+        "hook_priority": "hook_only",
+        "regions": [
+          {
+            "id": "dialogue",
+            "label": "Text box fallback when no hook is attached",
+            "kind": "dialogue",
+            "rect": {
+              "x": 0.08,
+              "y": 0.72,
+              "w": 0.84,
+              "h": 0.22
+            },
+            "text_language": "en",
+            "input": "ocr"
+          }
+        ]
+      },
+      "hook": {
+        "priority": "primary",
+        "profiles": [
+          {
+            "engine": "textractor",
+            "codepage": 932,
+            "threads": [
+              "HS-8@2C4B20",
+              "HS-4@2C4B20"
+            ],
+            "extract_regex": "^(?P<speaker>[^「」]{1,16})?\\s*[「『](?<text>.+?)[」』]$",
+            "context_lines": 2,
+            "notes": "Nitroplus engine; hook offsets drift between builds, sha1 pinning recommended."
+          }
+        ]
+      },
+      "speakers": {
+        "detect": "hook_metadata",
+        "patterns": [
+          "^(?P<speaker>[^「」]{1,16})$"
+        ],
+        "fallback_voice": "zh_male_calm_01"
+      },
+      "glossary": [
+        {
+          "source": "D-Mail",
+          "target": "D-Mail",
+          "match": "exact",
+          "note": "keep latin form"
+        },
+        {
+          "source": "Future Gadget Lab",
+          "target": "未来道具研究所",
+          "match": "exact",
+          "added_by": "seed"
+        },
+        {
+          "source": "El Psy Kongroo",
+          "target": "El Psy Kongroo",
+          "match": "exact",
+          "note": "catchphrase kept as-is"
+        },
+        {
+          "source": "Okabe Rintarou",
+          "target": "冈部伦太郎",
+          "match": "word",
+          "added_by": "seed"
+        }
+      ],
+      "voices": [
+        {
+          "speaker": "Okabe",
+          "voice": "zh_male_young_01",
+          "emotion": "happy"
+        },
+        {
+          "speaker": "Kurisu",
+          "voice": "zh_female_young_01",
+          "emotion": "neutral"
+        },
+        {
+          "speaker": "Mayuri",
+          "voice": "zh_female_child_01",
+          "emotion": "happy"
+        },
+        {
+          "speaker": "*",
+          "voice": "zh_female_young_01"
+        }
+      ],
+      "overlay": {
+        "plate_mode": "solid",
+        "solid_color": "#101014",
+        "text_color": "#f7f7fa",
+        "max_font_px": 28
+      },
+      "compatibility": {
+        "anti_cheat": "none"
+      },
+      "provenance": {
+        "verified_by": "schema-draft",
+        "verified_at": "2026-12-14T10:00:00Z",
+        "notes": "Hook thread ids are illustrative; a real PR must attach the verified sha1."
+      }
+    }
+  ]
+}

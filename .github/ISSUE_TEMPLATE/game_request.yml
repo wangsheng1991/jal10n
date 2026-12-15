@@ -1,0 +1,39 @@
+name: 游戏适配请求 / Game rule request
+description: 请求为某款无中文游戏添加规则（对话区域坐标 + 角色音色 + 术语表）
+title: "[rule] <游戏名>"
+labels: ["rule-request"]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: 游戏名与版本 / Game & build
+      placeholder: e.g. Learn to Code RPG v1.5.5 (Ren'Py 8.6.2)
+    validations:
+      required: true
+  - type: input
+    id: store
+    attributes:
+      label: 平台 / Store
+      placeholder: Steam / GOG / Epic / itch.io / standalone
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 窗口模式 / Display mode
+      options: ["无边框窗口 borderless", "窗口化 windowed", "独占全屏 exclusive fullscreen"]
+  - type: input
+    id: resolution
+    attributes:
+      label: 分辨率 / Resolution
+      placeholder: 1920x1080 (client 1739x978)
+  - type: textarea
+    id: notes
+    attributes:
+      label: 说明 / Notes
+      description: 是否有现成汉化、对话文案是否固定位置、是否需要语音配音
+  - type: checkboxes
+    id: anticheat
+    attributes:
+      label: 反作弊 / Anti-cheat
+      options:
+        - label: 该游戏没有内核级反作弊（EAC/BattlEye/Vanguard 等）
+          required: true

@@ -1,0 +1,13 @@
+# Runtime deps for the prototype vertical slice (Python 3.12, Windows x64)
+rapidocr-onnxruntime>=1.4
+onnxruntime-gpu==1.22.0        # CUDA 12 build; CPU-only fallback: onnxruntime
+argostranslate>=1.9
+mss>=9.0
+pillow>=10.0
+jsonschema>=4.20               # manifest/validate.py only
+kokoro-onnx>=0.6               # neural TTS (model weights fetched separately, see docs/TECH_STACK.md)
+misaki[zh]>=0.9                # Chinese G2P for Kokoro zh voices
+sounddevice>=0.4               # streaming playback (null sink when no output device)
+faster-whisper>=1.2            # ASR: TTS intelligibility check now, audio->text capture in Phase 4
+# optional, A/B quality comparison only (never the default):
+# DEEPSEEK_API_KEY in env

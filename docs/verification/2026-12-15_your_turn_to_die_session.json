@@ -1,0 +1,163 @@
+{
+  "stats": {
+    "polls": 231,
+    "changed": 37,
+    "ocr_runs": 8,
+    "same_text_skips": 0,
+    "tts_jobs": 5
+  },
+  "utterances": [
+    {
+      "index": 1,
+      "speaker": "Joe",
+      "source": "Adorable!",
+      "zh": "可爱!",
+      "timings_ms": {
+        "ocr": 451.6,
+        "translate": 34.8,
+        "layout": 2.8,
+        "overlay_submitted": 623.0,
+        "tts_first_chunk": 130.7,
+        "first_audio_submit": 753.8,
+        "tts_total": 130.8
+      },
+      "voice": {
+        "voice_id": "zh_male_young_01",
+        "kokoro_voice": "zm_yunxia",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 2,
+      "speaker": "Joe",
+      "source": "And I sawher swallowa doner kebab Y whole today! She's_a_real glutton to boot!",
+      "zh": "今天我看见了她的\"燕子\" \"多尔克巴\" \"Y\" 她真够恶心的!",
+      "timings_ms": {
+        "ocr": 212.5,
+        "translate": 148.6,
+        "layout": 23.6,
+        "overlay_submitted": 508.4,
+        "tts_first_chunk": 334.5,
+        "first_audio_submit": 843.0,
+        "tts_total": 557.3
+      },
+      "voice": {
+        "voice_id": "zh_male_young_01",
+        "kokoro_voice": "zm_yunxia",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 3,
+      "speaker": "Sara",
+      "source": "\"A whole doner kebab",
+      "zh": "\"一个完整的\"克巴\"",
+      "timings_ms": {
+        "ocr": 151.1,
+        "translate": 51.6,
+        "layout": 3.7,
+        "overlay_submitted": 330.7,
+        "tts_first_chunk": 243.4,
+        "first_audio_submit": 574.2,
+        "tts_total": 243.4
+      },
+      "voice": {
+        "voice_id": "zh_female_young_01",
+        "kokoro_voice": "zf_xiaoxiao",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 4,
+      "speaker": "Sara",
+      "source": "\"Wait... You went on a date?!",
+      "zh": "\"等一会... 你约会了?",
+      "timings_ms": {
+        "ocr": 352.5,
+        "translate": 77.8,
+        "layout": 7.4,
+        "overlay_submitted": 549.7,
+        "tts_first_chunk": 260.6,
+        "first_audio_submit": 810.4,
+        "tts_total": 260.6
+      },
+      "voice": {
+        "voice_id": "zh_female_young_01",
+        "kokoro_voice": "zf_xiaoxiao",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 5,
+      "speaker": "Joe",
+      "source": "\"Wahaha... V Was on it'til just a second ago!",
+      "zh": "\"哇哈,V在它直到一秒钟之前!",
+      "timings_ms": {
+        "ocr": 140.2,
+        "translate": 81.0,
+        "layout": 12.2,
+        "overlay_submitted": 344.6,
+        "tts_first_chunk": 293.1,
+        "first_audio_submit": 637.8,
+        "tts_total": 293.1
+      },
+      "voice": {
+        "voice_id": "zh_male_young_01",
+        "kokoro_voice": "zm_yunxia",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    }
+  ],
+  "tts_records": {
+    "1": {
+      "tts_first_chunk_ms": 130.7,
+      "first_audio_submit_ms": 753.8,
+      "tts_total_ms": 130.8,
+      "audio_s": 0.76,
+      "sentences": 1,
+      "voice": "zm_yunxia",
+      "voice_rule": "speaker"
+    },
+    "2": {
+      "tts_first_chunk_ms": 334.5,
+      "first_audio_submit_ms": 843.0,
+      "tts_total_ms": 557.3,
+      "audio_s": 5.06,
+      "sentences": 2,
+      "voice": "zm_yunxia",
+      "voice_rule": "speaker"
+    },
+    "3": {
+      "tts_first_chunk_ms": 243.4,
+      "first_audio_submit_ms": 574.2,
+      "tts_total_ms": 243.4,
+      "audio_s": 1.57,
+      "sentences": 1,
+      "voice": "zf_xiaoxiao",
+      "voice_rule": "speaker"
+    },
+    "4": {
+      "tts_first_chunk_ms": 260.6,
+      "first_audio_submit_ms": 810.4,
+      "tts_total_ms": 260.6,
+      "audio_s": 1.7,
+      "sentences": 1,
+      "voice": "zf_xiaoxiao",
+      "voice_rule": "speaker"
+    },
+    "5": {
+      "tts_first_chunk_ms": 293.1,
+      "first_audio_submit_ms": 637.8,
+      "tts_total_ms": 293.1,
+      "audio_s": 2.4,
+      "sentences": 1,
+      "voice": "zm_yunxia",
+      "voice_rule": "speaker"
+    }
+  }
+}

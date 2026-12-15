@@ -1,0 +1,7 @@
+# Minimal set for unit tests / CI (no GPU, no model downloads)
+numpy>=1.26
+pillow>=10.0
+jsonschema>=4.20
+mss>=9.0
+onnxruntime>=1.18
+sounddevice>=0.4

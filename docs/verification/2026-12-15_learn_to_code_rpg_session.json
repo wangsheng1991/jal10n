@@ -1,0 +1,133 @@
+{
+  "stats": {
+    "polls": 170,
+    "changed": 30,
+    "ocr_runs": 4,
+    "same_text_skips": 0,
+    "tts_jobs": 4
+  },
+  "utterances": [
+    {
+      "index": 1,
+      "speaker": "Interviewer",
+      "source": "So - are you feeling excited?",
+      "zh": "你觉得兴奋吗?",
+      "timings_ms": {
+        "ocr": 477.6,
+        "translate": 48.7,
+        "layout": 9.3,
+        "overlay_submitted": 697.6,
+        "tts_first_chunk": 237.2,
+        "first_audio_submit": 934.9,
+        "tts_total": 237.2
+      },
+      "voice": {
+        "voice_id": "zh_female_mature_01",
+        "kokoro_voice": "zf_xiaoyi",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 2,
+      "speaker": null,
+      "source": "U-um... I definitely am. I'm just a bit nervous..",
+      "zh": "我绝对是 我只是有点紧张...",
+      "timings_ms": {
+        "ocr": 432.8,
+        "translate": 46.4,
+        "layout": 13.4,
+        "overlay_submitted": 645.0,
+        "tts_first_chunk": 282.6,
+        "first_audio_submit": 927.7,
+        "tts_total": 282.7
+      },
+      "voice": {
+        "voice_id": "zh_female_young_01",
+        "kokoro_voice": "zf_xiaoxiao",
+        "voice_rule": "*",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 3,
+      "speaker": "Interviewer",
+      "source": "Don't sweat it! Everyone gets nervous during the interviews - even the pros.",
+      "zh": "不要担心! 在采访中每个人都会紧张 甚至职业选手",
+      "timings_ms": {
+        "ocr": 543.7,
+        "translate": 83.7,
+        "layout": 22.0,
+        "overlay_submitted": 787.7,
+        "tts_first_chunk": 229.0,
+        "first_audio_submit": 1016.8,
+        "tts_total": 551.1
+      },
+      "voice": {
+        "voice_id": "zh_female_mature_01",
+        "kokoro_voice": "zf_xiaoyi",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 4,
+      "speaker": "Interviewer",
+      "source": "How about we start with your name?",
+      "zh": "我们从你的名字开始吧?",
+      "timings_ms": {
+        "ocr": 230.2,
+        "translate": 42.9,
+        "layout": 11.0,
+        "overlay_submitted": 430.1,
+        "tts_first_chunk": 267.6,
+        "first_audio_submit": 697.7,
+        "tts_total": 267.6
+      },
+      "voice": {
+        "voice_id": "zh_female_mature_01",
+        "kokoro_voice": "zf_xiaoyi",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    }
+  ],
+  "tts_records": {
+    "1": {
+      "tts_first_chunk_ms": 237.2,
+      "first_audio_submit_ms": 934.9,
+      "tts_total_ms": 237.2,
+      "audio_s": 1.4,
+      "sentences": 1,
+      "voice": "zf_xiaoyi",
+      "voice_rule": "speaker"
+    },
+    "2": {
+      "tts_first_chunk_ms": 282.6,
+      "first_audio_submit_ms": 927.7,
+      "tts_total_ms": 282.7,
+      "audio_s": 2.42,
+      "sentences": 1,
+      "voice": "zf_xiaoxiao",
+      "voice_rule": "*"
+    },
+    "3": {
+      "tts_first_chunk_ms": 229.0,
+      "first_audio_submit_ms": 1016.8,
+      "tts_total_ms": 551.1,
+      "audio_s": 4.61,
+      "sentences": 2,
+      "voice": "zf_xiaoyi",
+      "voice_rule": "speaker"
+    },
+    "4": {
+      "tts_first_chunk_ms": 267.6,
+      "first_audio_submit_ms": 697.7,
+      "tts_total_ms": 267.6,
+      "audio_s": 1.91,
+      "sentences": 1,
+      "voice": "zf_xiaoyi",
+      "voice_rule": "speaker"
+    }
+  }
+}

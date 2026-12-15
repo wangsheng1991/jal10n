@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/game-l10n/manifest/v1.json",
+  "title": "games_manifest",
+  "description": "Community-maintained rule database for realtime game localisation: capture geometry, text hooks, speaker rules, glossaries and voice bindings, keyed by game identity.",
+  "type": "object",
+  "required": ["schema_version", "updated_at", "games"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema_version": { "const": 1 },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "channel": { "enum": ["stable", "beta"], "default": "stable" },
+    "min_client_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "games": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/game" }
+    }
+  },
+  "$defs": {
+    "gameId": {
+      "type": "string",
+      "pattern": "^(steam|epic|gog|xbox|custom):[A-Za-z0-9._-]+$",
+      "description": "Platform namespaced identity. steam/gog/epic/xbox use the store id; custom:<slug> is the fallback for standalone builds."
+    },
+    "rect": {
+      "type": "object",
+      "required": ["x", "y", "w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+      },
+      "description": "Normalised to the game's render area (client rect), so 16:9 / 21:9 / 4:3 share one entry."
+    },
+    "region": {
+      "type": "object",
+      "required": ["id", "rect"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "label": { "type": "string" },
+        "rect": { "$ref": "#/$defs/rect" },
+        "kind": {
+          "enum": ["dialogue", "subtitle", "speaker_name", "hud", "menu"],
+          "default": "dialogue"
+        },
+        "text_language": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+        "input": { "enum": ["ocr", "hook", "asr"], "default": "ocr" },
+        "ocr_profile": {
+          "enum": ["game_ui_default", "high_contrast", "outlined_text", "pixel_font"],
+          "default": "game_ui_default"
+        },
+        "poll_interval_ms": { "type": "integer", "minimum": 50, "maximum": 2000, "default": 200 },
+        "exclude": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/rect" },
+          "description": "Dead zones inside the region (normalised to the client rect) whose OCR lines are dropped, e.g. a persistent HUD button drawn over the dialogue box."
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "executable": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "\\.exe$" },
+        "sha1": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+        "arch": { "enum": ["x64", "x86", "arm64"] }
+      },
+      "description": "sha1 pins a build that a hook profile was verified against; omit to match by name only."
+    },
+    "hookProfile": {
+      "type": "object",
+      "required": ["engine", "codepage"],
+      "additionalProperties": false,
+      "properties": {
+        "engine": { "enum": ["textractor", "vnrhook", "native", "asr"] },
+        "codepage": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "threads": {
+          "type": "array",
+          "items": { "type": "string", "description": "Textractor hook spec, e.g. HSN-4@1F2A3B40" }
+        },
+        "extract_regex": { "type": "string" },
+        "context_lines": { "type": "integer", "minimum": 0, "maximum": 20, "default": 0 },
+        "verified_on_sha1": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+        "notes": { "type": "string" }
+      }
+    },
+    "speakerRule": {
+      "type": "object",
+      "required": ["detect"],
+      "additionalProperties": false,
+      "properties": {
+        "detect": {
+          "enum": ["name_line", "portrait", "name_prefix", "hook_metadata", "none"],
+          "default": "name_line"
+        },
+        "region": { "type": "string", "description": "region id holding the name line" },
+        "patterns": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Ordered regexes over the name line; first match wins. Named group 'speaker' is required."
+        },
+        "portrait_boxes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/rect" }
+        },
+        "fallback_voice": { "type": "string" }
+      }
+    },
+    "glossaryEntry": {
+      "type": "object",
+      "required": ["source", "target"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "match": { "enum": ["exact", "word", "contains", "regex"], "default": "word" },
+        "case_sensitive": { "type": "boolean", "default": false },
+        "scope": { "enum": ["all", "dialogue", "ui", "subtitle"], "default": "all" },
+        "note": { "type": "string" },
+        "added_by": { "type": "string" }
+      },
+      "description": "source is matched against the captured source text before translation; target is force-substituted after it, so a human term always beats the MT model."
+    },
+    "voiceBinding": {
+      "type": "object",
+      "required": ["voice"],
+      "additionalProperties": false,
+      "properties": {
+        "speaker": { "type": "string", "description": "Speaker name or glob (* for default)" },
+        "voice": { "type": "string", "description": "Voice id from the client voice catalogue, e.g. zh_male_calm_01" },
+        "rate": { "type": "number", "minimum": 0.5, "maximum": 2.0, "default": 1.0 },
+        "pitch": { "type": "number", "minimum": -12, "maximum": 12, "default": 0 },
+        "emotion": { "enum": ["neutral", "calm", "angry", "sad", "happy", "whisper"], "default": "neutral" }
+      }
+    },
+    "overlayStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plate_mode": { "enum": ["sample_bg", "solid", "blur"], "default": "sample_bg" },
+        "solid_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "text_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "default": "#f2f4f8" },
+        "font_family": { "type": "string", "default": "Microsoft YaHei UI" },
+        "max_font_px": { "type": "integer", "minimum": 12, "maximum": 96, "default": 26 },
+        "line_height": { "type": "number", "minimum": 1.0, "maximum": 2.5, "default": 1.35 },
+        "padding_px": { "type": "integer", "minimum": 0, "maximum": 64, "default": 8 }
+      }
+    },
+    "game": {
+      "type": "object",
+      "required": ["id", "title", "platforms", "executables", "capture"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/gameId" },
+        "title": { "type": "string", "minLength": 1 },
+        "aliases": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["steam", "epic", "gog", "xbox", "standalone", "emulator"] }
+        },
+        "executables": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/executable" } },
+        "engine": {
+          "type": "string",
+          "description": "Free-form engine id (unity, unreal4, redengine3, kirikiri2, re-engine ...). Informational; hooks and regions are what drive behaviour."
+        },
+        "capture": {
+          "type": "object",
+          "required": ["regions"],
+          "additionalProperties": false,
+          "properties": {
+            "display_mode": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["borderless", "windowed", "exclusive_fullscreen"] },
+              "default": ["borderless", "windowed"],
+              "description": "exclusive_fullscreen is listed only when a flip-model capture path is verified for the game."
+            },
+            "regions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/region" } },
+            "hook_priority": { "enum": ["hook_first", "ocr_first", "hook_only"], "default": "hook_first" },
+            "asr": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean", "default": false },
+                "language": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+                "vad_threshold": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 }
+              }
+            }
+          }
+        },
+        "hook": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "priority": { "enum": ["primary", "fallback"], "default": "primary" },
+            "profiles": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/hookProfile" } }
+          },
+          "required": ["profiles"]
+        },
+        "speakers": { "$ref": "#/$defs/speakerRule" },
+        "glossary": { "type": "array", "items": { "$ref": "#/$defs/glossaryEntry" } },
+        "voices": { "type": "array", "items": { "$ref": "#/$defs/voiceBinding" } },
+        "overlay": { "$ref": "#/$defs/overlayStyle" },
+        "compatibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "anti_cheat": {
+              "enum": ["none", "client_side_only", "kernel_level"],
+              "default": "none",
+              "description": "kernel_level games are excluded from overlay and hook support by policy."
+            },
+            "known_issues": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "verified_by": { "type": "string" },
+            "verified_at": { "type": "string", "format": "date-time" },
+            "client_version": { "type": "string" },
+            "source": { "type": "string", "description": "PR, issue or community thread that introduced or last verified the entry" },
+            "notes": { "type": "string", "description": "Free-form caveat shown in the rule review UI" }
+          }
+        },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}
