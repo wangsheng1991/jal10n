@@ -13,7 +13,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 import urllib.request
 from pathlib import Path
@@ -100,16 +99,13 @@ def main() -> int:
     if args.check:
         return 0 if (ok_tts and ok_argos) else 1
 
-    changed = False
     if not ok_tts:
         args.dest.mkdir(parents=True, exist_ok=True)
         for name in missing:
             _download(KOKORO_BASE + name, args.dest / name)
-        changed = True
     if not ok_argos and not args.tts_only:
         if not install_argos():
             return 1
-        changed = True
     ok_tts, missing = kokoro_status(args.dest)
     ok_argos, argos_msg = argos_status()
     print(f"Kokoro TTS : {'OK' if ok_tts else 'missing ' + ', '.join(missing)}")

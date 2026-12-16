@@ -1,0 +1,71 @@
+name: 问题反馈 / Bug report
+description: 启动器、OCR、翻译、覆盖层、配音或快捷键工作不正常
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先看 [docs/FAQ.md](https://github.com/wangsheng1991/jal10n/blob/main/docs/FAQ.md)，
+        并搜索是否已有同样的问题。日志和截图里请不要包含个人信息。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 实际看到的现象（黑框、字错位、没有译文、没声音、快捷键无效……）
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你期望什么 / What did you expect
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      placeholder: |
+        1. 启动游戏（窗口模式 1280x720）
+        2. 启动器选择 ... 规则，点击「一键开启汉化 + 配音」
+        3. 按 ... 键 / 出现 ...
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: 游戏与规则 / Game & rule
+      placeholder: e.g. Your Turn To Die (816x624) · rules/games/your-turn-to-die.json · 或「未收录游戏，自己框选」
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境 / Environment
+      description: Windows 版本、显卡与显存、Python 版本、是否 GPU 加速（启动器右上角引擎标记）、是否安装了声卡/耳机
+      placeholder: Windows 11 26200 · RTX 4090 24 GB · Python 3.12 · OCR CUDA · 有声卡
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 运行方式 / How it runs
+      options:
+        - setup_windows.cmd + run_launcher.cmd
+        - 已有 Python 环境手动运行 python -m app.launcher
+        - 其他（在补充说明里写）
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 会话快照 / 截图
+      description: 启动器「运行日志」区域文字；若用 `--session-json` 或 `--proof` 跑过，请附上 JSON / 截图
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 自查 / Checklist
+      options:
+        - label: 我搜索过现有 Issue，没有重复
+          required: true
+        - label: 游戏运行在窗口化或无边框窗口模式（不是独占全屏）
+          required: true
+        - label: 日志/截图里没有透露个人信息或密钥
+          required: true

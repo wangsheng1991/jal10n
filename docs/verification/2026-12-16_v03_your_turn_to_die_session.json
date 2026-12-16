@@ -1,0 +1,194 @@
+{
+  "stats": {
+    "polls": 181,
+    "changed": 14,
+    "ocr_runs": 6,
+    "same_text_skips": 0,
+    "tts_jobs": 6,
+    "ignored_lines": 0
+  },
+  "utterances": [
+    {
+      "index": 1,
+      "speaker": "???",
+      "source": "SOk >- 7 Test",
+      "zh": "SOk > -- 7 测试",
+      "timings_ms": {
+        "ocr": 259.7,
+        "translate": 62.3,
+        "layout": 4.9,
+        "overlay_submitted": 465.9,
+        "tts_first_chunk": 249.7,
+        "first_audio_submit": 715.7,
+        "tts_total": 249.7
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 2,
+      "speaker": null,
+      "source": "X sDK >- ? 7 Test",
+      "zh": "X sDK > -? 7 测试",
+      "timings_ms": {
+        "ocr": 278.3,
+        "translate": 69.5,
+        "layout": 8.1,
+        "overlay_submitted": 480.6,
+        "tts_first_chunk": 172.0,
+        "first_audio_submit": 652.7,
+        "tts_total": 367.7
+      },
+      "voice": {
+        "voice_id": "zh_female_young_01",
+        "kokoro_voice": "zf_xiaoxiao",
+        "voice_rule": "*",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 3,
+      "speaker": "???",
+      "source": "\"Hiya. ROK 7 Lest",
+      "zh": "\"H. 大韩民国 7",
+      "timings_ms": {
+        "ocr": 184.7,
+        "translate": 82.4,
+        "layout": 6.1,
+        "overlay_submitted": 399.4,
+        "tts_first_chunk": 261.7,
+        "first_audio_submit": 661.1,
+        "tts_total": 261.7
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 4,
+      "speaker": "???",
+      "source": "SOK ? 7 Lest",
+      "zh": "没事吧? 7 个",
+      "timings_ms": {
+        "ocr": 179.9,
+        "translate": 113.9,
+        "layout": 3.8,
+        "overlay_submitted": 445.6,
+        "tts_first_chunk": 240.5,
+        "first_audio_submit": 686.1,
+        "tts_total": 240.5
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 5,
+      "speaker": "???",
+      "source": "Just a random question, but you know what : a majority vote eis?\" D 7",
+      "zh": "只是一个随机的问题,但你知道什么:一个多数决 eis? D. 组织",
+      "timings_ms": {
+        "ocr": 265.0,
+        "translate": 179.1,
+        "layout": 20.2,
+        "overlay_submitted": 600.0,
+        "tts_first_chunk": 373.3,
+        "first_audio_submit": 973.4,
+        "tts_total": 715.5
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 6,
+      "speaker": "???",
+      "source": "Just a random question, but you know what : a majority vote eis?\" D 7",
+      "zh": "只是一个随机的问题,但你知道什么:一个多数决 eis? D. 组织",
+      "timings_ms": {
+        "ocr": 308.0,
+        "translate": 0.0,
+        "layout": 14.3,
+        "overlay_submitted": 456.9,
+        "tts_first_chunk": 342.6,
+        "first_audio_submit": 799.6,
+        "tts_total": 666.0
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    }
+  ],
+  "tts_records": {
+    "1": {
+      "tts_first_chunk_ms": 249.7,
+      "first_audio_submit_ms": 715.7,
+      "tts_total_ms": 249.7,
+      "audio_s": 1.25,
+      "sentences": 1,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    },
+    "2": {
+      "tts_first_chunk_ms": 172.0,
+      "first_audio_submit_ms": 652.7,
+      "tts_total_ms": 367.7,
+      "audio_s": 1.99,
+      "sentences": 2,
+      "voice": "zf_xiaoxiao",
+      "voice_rule": "*"
+    },
+    "3": {
+      "tts_first_chunk_ms": 261.7,
+      "first_audio_submit_ms": 661.1,
+      "tts_total_ms": 261.7,
+      "audio_s": 1.44,
+      "sentences": 1,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    },
+    "4": {
+      "tts_first_chunk_ms": 240.5,
+      "first_audio_submit_ms": 686.1,
+      "tts_total_ms": 240.5,
+      "audio_s": 1.34,
+      "sentences": 1,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    },
+    "5": {
+      "tts_first_chunk_ms": 373.3,
+      "first_audio_submit_ms": 973.4,
+      "tts_total_ms": 715.5,
+      "audio_s": 5.07,
+      "sentences": 3,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    },
+    "6": {
+      "tts_first_chunk_ms": 342.6,
+      "first_audio_submit_ms": 799.6,
+      "tts_total_ms": 666.0,
+      "audio_s": 5.07,
+      "sentences": 3,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    }
+  }
+}

@@ -5,3 +5,4 @@ jsonschema>=4.20
 mss>=9.0
 onnxruntime>=1.18
 sounddevice>=0.4
+ruff>=0.6                    # lint only (pyproject.toml: E9/F/W6 correctness rules)

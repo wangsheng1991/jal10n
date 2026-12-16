@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -73,6 +74,14 @@ def semantic_checks(doc: dict) -> tuple[list[str], list[str]]:
                     warnings.append(
                         f"{gid}: region '{region['id']}' exclude[{idx}] is outside the region rect; "
                         "its coordinates are normalised to the client rect, not to the region"
+                    )
+            for idx, pattern in enumerate(region.get("ignore", [])):
+                try:
+                    re.compile(pattern)
+                except re.error as exc:
+                    warnings.append(
+                        f"{gid}: region '{region['id']}' ignore[{idx}] is not a valid regex ({exc}); "
+                        "the client skips invalid patterns"
                     )
 
         names = [r for r in regions if r.get("kind") == "speaker_name"]

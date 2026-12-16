@@ -2,6 +2,21 @@
 
 这里保存真实游戏上跑出来的原始数据，供复核与对比。
 
+## 2026-12-16 · v0.3.0 全局快捷键 / 对话历史 / 覆盖层显隐 / 重译当前句
+
+在两款实机验证过的游戏上测了 v0.3.0 的交互能力（完整记录见
+[`2026-12-16_v03_hotkeys_history.md`](2026-12-16_v03_hotkeys_history.md)）：
+
+- 四个默认全局快捷键全部注册成功：`Ctrl+Alt+G` 开始/停止、`Ctrl+Alt+O` 显隐覆盖层、`Ctrl+Alt+H` 对话历史、`Ctrl+Alt+R` 重译当前句。
+- `Ctrl+Alt+H` 打开/关闭「对话历史」窗口（截图 `docs/media/history.png`）；
+  `Ctrl+Alt+O` 隐藏后 `--proof` 只剩游戏原文，再按恢复中文（`docs/media/yttd_overlay_shown.png` / `yttd_overlay_hidden.png`）；
+  `Ctrl+Alt+R` 在当前句上追加一条同文记录（翻译 0 ms 缓存命中）；`Ctrl+Alt+G` 停止并写出快照，再按 1.1 s 重新开始。
+- 原始快照：[`2026-12-16_v03_learn_to_code_rpg_session.json`](2026-12-16_v03_learn_to_code_rpg_session.json)
+  （3 句 + 1 次重译；`polls 160 · changed 25 · ocr_runs 4 · tts_jobs 4`）、
+  [`2026-12-16_v03_your_turn_to_die_session.json`](2026-12-16_v03_your_turn_to_die_session.json)
+  （5 句 + 1 次重译；`polls 181 · changed 14 · ocr_runs 6 · tts_jobs 6`）。
+- 局限：`region.ignore`（`^Move$`）这次没有在实机画面上出现，只由单元测试覆盖；细节见记录文档第 4 节。
+
 ## 2026-12-15 · Learn to Code RPG（Ren'Py）· 桌面启动器
 
 | 项 | 值 |

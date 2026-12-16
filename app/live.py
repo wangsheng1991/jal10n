@@ -8,6 +8,7 @@ the time, so unchanged polls cost only the ~15 ms screen grab + ~1 ms diff.
 from __future__ import annotations
 
 import queue
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -54,6 +55,38 @@ def filter_excluded(lines, exclude, ox: float, oy: float, cw: float, ch: float):
         cx = (ox + (ln.box[0] + ln.box[2]) / 2) / cw
         cy = (oy + (ln.box[1] + ln.box[3]) / 2) / ch
         if any(r["x"] <= cx <= r["x"] + r["w"] and r["y"] <= cy <= r["y"] + r["h"] for r in exclude):
+            continue
+        kept.append(ln)
+    return kept
+
+
+def filter_ignored(lines, patterns):
+    """Drop OCR lines whose stripped text matches any regex in `patterns`.
+
+    `region.ignore` is for lines a game keeps drawing inside the dialogue region
+    that are not dialogue and cannot be cut out with a rectangle (e.g. the
+    exploration-mode label "Move" in Your Turn To Die). Patterns are matched
+    with re.search against the whole OCR line; anchor with ^...$ when only an
+    exact line should be ignored. Invalid patterns are skipped at runtime
+    (manifest/validate.py reports them as warnings).
+    """
+    if not patterns:
+        return list(lines)
+    compiled = []
+    for p in patterns:
+        if isinstance(p, str):
+            try:
+                compiled.append(re.compile(p))
+            except re.error:
+                continue
+        else:
+            compiled.append(p)
+    if not compiled:
+        return list(lines)
+    kept = []
+    for ln in lines:
+        text = ln.text.strip()
+        if any(rx.search(text) for rx in compiled):
             continue
         kept.append(ln)
     return kept
@@ -184,7 +217,13 @@ class LiveSession:
         regions = {r["id"]: r for r in game["capture"]["regions"]}
         self.dialogue_region = next(r for r in regions.values() if r.get("kind", "dialogue") == "dialogue")
         self.exclude_rects = list(self.dialogue_region.get("exclude", []))
-        import re
+        self.ignore_raw = list(self.dialogue_region.get("ignore", []))
+        self.ignore_patterns = []
+        for pat in self.ignore_raw:
+            try:
+                self.ignore_patterns.append(re.compile(pat))
+            except re.error:
+                pass  # validate.py warns about bad patterns; one typo must not kill a session
 
         speakers = game.get("speakers") or {}
         self.speaker_patterns = [re.compile(p) for p in speakers.get("patterns", [])]
@@ -210,8 +249,12 @@ class LiveSession:
         self.tts_worker = TtsWorker(tts, player, tts_save_dir) if tts else None
 
         self.utterances: list[Utterance] = []
-        self.stats = {"polls": 0, "changed": 0, "ocr_runs": 0, "same_text_skips": 0, "tts_jobs": 0}
+        self.stats = {
+            "polls": 0, "changed": 0, "ocr_runs": 0, "same_text_skips": 0,
+            "tts_jobs": 0, "ignored_lines": 0,
+        }
         self._stop = threading.Event()
+        self._force_retranslate = threading.Event()
         self._thread: threading.Thread | None = None
         self._last_key: str | None = None
 
@@ -263,6 +306,15 @@ class LiveSession:
         if self.tts_worker is not None:
             self.tts_worker.close()
 
+    def request_retranslate(self) -> None:
+        """Re-OCR and re-translate the line on screen right now (Ctrl+Alt+R).
+
+        Safe to call from the UI thread: the live loop consumes the request on
+        its next poll, forgets the previous text key / frame signature and
+        re-runs the normal stable-frame -> OCR -> translate -> overlay path.
+        """
+        self._force_retranslate.set()
+
     def snapshot(self) -> dict:
         return {
             "stats": dict(self.stats),
@@ -307,6 +359,9 @@ class LiveSession:
     def _process_hook_line(self, line: HookLine, crect) -> None:
         text = line.text.strip()
         if not text or text == self._last_hook_key:
+            return
+        if any(rx.search(text) for rx in self.ignore_patterns):
+            self.stats["ignored_lines"] += 1
             return
         self._last_hook_key = text
         t0 = time.perf_counter()
@@ -357,6 +412,14 @@ class LiveSession:
         while not self._stop.is_set():
             t_poll = time.perf_counter()
             self.stats["polls"] += 1
+
+            if self._force_retranslate.is_set():
+                self._force_retranslate.clear()
+                prev_sig = None
+                pending_sig = None
+                pending_hits = 0
+                self._last_key = None
+                self._last_hook_key = None
 
             if self.hook is not None:
                 hooked = self.hook.poll()
@@ -441,6 +504,10 @@ class LiveSession:
                 crect.w,
                 crect.h,
             )
+        if self.ignore_patterns:
+            before = len(lines)
+            lines = filter_ignored(lines, self.ignore_patterns)
+            self.stats["ignored_lines"] += before - len(lines)
         t_ocr = (time.perf_counter() - t) * 1000
 
         if self.speaker_box is not None:

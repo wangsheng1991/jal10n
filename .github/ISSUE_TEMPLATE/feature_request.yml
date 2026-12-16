@@ -1,0 +1,42 @@
+name: 功能建议 / Feature request
+description: 提议新功能、改进现有体验或指出与同类工具的差距
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么问题 / Problem
+      description: 现在哪里不好用？可以对比 LunaTranslator / RSTGameTranslation / Textractor 等工具说明
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的用法 / Proposed solution
+      description: 你希望怎么操作、看到什么结果（界面、快捷键、规则字段等）
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案 / Alternatives
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及部分 / Area
+      options:
+        - 启动器界面 / 快捷键
+        - OCR / 翻译 / 术语表
+        - 覆盖层渲染
+        - 配音 / TTS
+        - 规则库 / schema
+        - 打包 / 安装 / 文档
+        - 其他
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: 设计原则 / Principles
+      options:
+        - label: 方案默认保持「全离线、零 API Key、不改游戏文件」
+        - label: 方案不依赖内核级注入或绕过反作弊

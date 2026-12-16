@@ -54,6 +54,10 @@ class Overlay:
         self.canvas.pack(fill="both", expand=True)
         self.top.update_idletasks()
         self._click_through()
+        # hidden = temporarily blanked (Ctrl+Alt+O) without tearing the window down;
+        # the last rendered items are cached so showing it again is instant.
+        self.hidden = False
+        self._last_items: list[RenderItem] = []
 
     def _hwnd(self) -> int:
         u = ctypes.windll.user32
@@ -82,6 +86,13 @@ class Overlay:
         return self._set_capture_visible(visible)
 
     def render(self, items: list[RenderItem]) -> None:
+        self._last_items = list(items)
+        if self.hidden:
+            self.canvas.delete("all")
+            return
+        self._draw(items)
+
+    def _draw(self, items: list[RenderItem]) -> None:
         self.canvas.delete("all")
         for it in items:
             x0, y0, x1, y1 = it.box
@@ -103,7 +114,20 @@ class Overlay:
         self.top.update()
 
     def clear(self) -> None:
+        self._last_items = []
         self.canvas.delete("all")
+
+    def set_hidden(self, hidden: bool) -> bool:
+        """Hide or restore the overlay without stopping the live session."""
+        self.hidden = bool(hidden)
+        if self.hidden:
+            self.canvas.delete("all")
+        elif self._last_items:
+            self._draw(self._last_items)
+        return self.hidden
+
+    def toggle_hidden(self) -> bool:
+        return self.set_hidden(not self.hidden)
 
     def destroy(self) -> None:
         self.top.destroy()

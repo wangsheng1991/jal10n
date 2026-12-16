@@ -50,7 +50,7 @@ STEP_S = 5.0
 class FakeGame:
     def __init__(self, root: tk.Tk, w: int = 1280, h: int = 720) -> None:
         self.root = root
-        d = self.dialogue = {}
+        self.dialogue = {}
         root.title("SECTOR 7 - LIVE DEMO")
         root.geometry(f"{w}x{h}+40+40")
         root.attributes("-topmost", True)

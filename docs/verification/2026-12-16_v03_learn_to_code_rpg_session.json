@@ -1,0 +1,134 @@
+{
+  "stats": {
+    "polls": 160,
+    "changed": 25,
+    "ocr_runs": 4,
+    "same_text_skips": 0,
+    "tts_jobs": 4,
+    "ignored_lines": 0
+  },
+  "utterances": [
+    {
+      "index": 1,
+      "speaker": "Interviewer",
+      "source": "So - are you feeling excited?",
+      "zh": "你觉得兴奋吗?",
+      "timings_ms": {
+        "ocr": 482.8,
+        "translate": 48.9,
+        "layout": 10.2,
+        "overlay_submitted": 692.7,
+        "tts_first_chunk": 241.9,
+        "first_audio_submit": 934.6,
+        "tts_total": 241.9
+      },
+      "voice": {
+        "voice_id": "zh_female_mature_01",
+        "kokoro_voice": "zf_xiaoyi",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 2,
+      "speaker": null,
+      "source": "U-um... I definitely am. I'm just a bit nervous..",
+      "zh": "我绝对是 我只是有点紧张...",
+      "timings_ms": {
+        "ocr": 504.2,
+        "translate": 53.7,
+        "layout": 15.4,
+        "overlay_submitted": 724.9,
+        "tts_first_chunk": 284.9,
+        "first_audio_submit": 1009.9,
+        "tts_total": 284.9
+      },
+      "voice": {
+        "voice_id": "zh_female_young_01",
+        "kokoro_voice": "zf_xiaoxiao",
+        "voice_rule": "*",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 3,
+      "speaker": "Interviewer",
+      "source": "Don't sweat it! Everyone gets nervous during the interviews - even the pros.",
+      "zh": "不要担心! 在采访中每个人都会紧张 甚至职业选手",
+      "timings_ms": {
+        "ocr": 568.9,
+        "translate": 90.4,
+        "layout": 25.2,
+        "overlay_submitted": 831.9,
+        "tts_first_chunk": 234.3,
+        "first_audio_submit": 1066.3,
+        "tts_total": 563.9
+      },
+      "voice": {
+        "voice_id": "zh_female_mature_01",
+        "kokoro_voice": "zf_xiaoyi",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 4,
+      "speaker": "Interviewer",
+      "source": "Don't sweat it! Everyone gets nervous during the interviews - even the pros.",
+      "zh": "不要担心! 在采访中每个人都会紧张 甚至职业选手",
+      "timings_ms": {
+        "ocr": 279.9,
+        "translate": 0.0,
+        "layout": 17.6,
+        "overlay_submitted": 443.8,
+        "tts_first_chunk": 206.7,
+        "first_audio_submit": 650.5,
+        "tts_total": 540.5
+      },
+      "voice": {
+        "voice_id": "zh_female_mature_01",
+        "kokoro_voice": "zf_xiaoyi",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    }
+  ],
+  "tts_records": {
+    "1": {
+      "tts_first_chunk_ms": 241.9,
+      "first_audio_submit_ms": 934.6,
+      "tts_total_ms": 241.9,
+      "audio_s": 1.4,
+      "sentences": 1,
+      "voice": "zf_xiaoyi",
+      "voice_rule": "speaker"
+    },
+    "2": {
+      "tts_first_chunk_ms": 284.9,
+      "first_audio_submit_ms": 1009.9,
+      "tts_total_ms": 284.9,
+      "audio_s": 2.42,
+      "sentences": 1,
+      "voice": "zf_xiaoxiao",
+      "voice_rule": "*"
+    },
+    "3": {
+      "tts_first_chunk_ms": 234.3,
+      "first_audio_submit_ms": 1066.3,
+      "tts_total_ms": 563.9,
+      "audio_s": 4.61,
+      "sentences": 2,
+      "voice": "zf_xiaoyi",
+      "voice_rule": "speaker"
+    },
+    "4": {
+      "tts_first_chunk_ms": 206.7,
+      "first_audio_submit_ms": 650.5,
+      "tts_total_ms": 540.5,
+      "audio_s": 4.61,
+      "sentences": 2,
+      "voice": "zf_xiaoyi",
+      "voice_rule": "speaker"
+    }
+  }
+}

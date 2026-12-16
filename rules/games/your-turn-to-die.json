@@ -2,7 +2,7 @@
   "$schema": "../../manifest/schema/v1.json",
   "schema_version": 1,
   "channel": "stable",
-  "updated_at": "2026-12-15T07:20:00Z",
+  "updated_at": "2026-12-16T08:00:00Z",
   "games": [
     {
       "id": "custom:your-turn-to-die",
@@ -57,7 +57,10 @@
                 "h": 0.112
               }
             ],
-            "notes": "exclude[0] masks the persistent bottom-left 'Data' save button (x 8..204, y 522..622); exclude[1] masks the right-hand choice window (x 636..807, y 373..443) that is drawn above the message box."
+            "ignore": [
+              "^Move$"
+            ],
+            "notes": "exclude[0] masks the persistent bottom-left 'Data' save button (x 8..204, y 522..622); exclude[1] masks the right-hand choice window (x 636..807, y 373..443) that is drawn above the message box; ignore drops the exploration-mode 'Move' label that appears inside the region outside dialogue."
           },
           {
             "id": "speaker",
@@ -169,9 +172,9 @@
       "provenance": {
         "verified_by": "default_agent",
         "verified_at": "2026-12-15T07:10:00Z",
-        "client_version": "0.2.0",
+        "client_version": "0.3.0",
         "source": "Your Turn To Die -Death Game By Majority- (Nankidai, English fan release, freeware) launched via Game.exe",
-        "notes": "Rectangles measured from the rendered message window at 816x624: outer box x 0..815, y 444..623; name box x 0..113/127, y 372..443; text starts at x 21, y 467. Clean 5-line run in docs/verification/2026-12-15_your_turn_to_die_session.json: speakers Joe/Sara all correct, OCR 140-452 ms, detect->overlay 331-623 ms, detect->first audio 574-843 ms; exclude[0]/exclude[1] kept the Data button and choices out of every utterance."
+        "notes": "Rectangles measured from the rendered message window at 816x624: outer box x 0..815, y 444..623; name box x 0..113/127, y 372..443; text starts at x 21, y 467. Clean 5-line run in docs/verification/2026-12-15_your_turn_to_die_session.json: speakers Joe/Sara all correct, OCR 140-452 ms, detect->overlay 331-623 ms, detect->first audio 574-843 ms; exclude[0]/exclude[1] kept the Data button and choices out of every utterance. v0.3.0 adds region.ignore ^Move$ for the exploration-mode label seen in the earlier proof run."
       }
     }
   ]

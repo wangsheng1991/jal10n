@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .layout import Block, fit_font_px, group_lines, plate_color
 from .ocr_engine import Line, OcrEngine
 from .overlay import RenderItem
-from .platform_win import Rect, client_rect, grab
+from .platform_win import client_rect, grab
 from .translate import Translator
 
 

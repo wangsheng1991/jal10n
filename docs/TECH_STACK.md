@@ -122,6 +122,31 @@ TTS 首字预算（Phase 2 目标 ≤0.5 s）：分句送 TTS，按 20–30 ms �
 - **规则草稿**：`rules.py` 把框选结果夹取进对话区（名字框必须落在对话区内）、对话区移动即重置说话人规则，
   导出前跑 `validate_game_doc`（jsonschema + `manifest/validate.py` 语义检查），`channel` 只能写 `stable`/`beta`。
 
+### v0.3 交互层实测（2026-12-16：全局快捷键 / 对话历史 / 覆盖层显隐 / 重译）
+
+- **快捷键**：`app/hotkeys.py` 用 Win32 `RegisterHotKey(None, id, mods | MOD_NOREPEAT, vk)` 在独立的守护线程里注册，
+  `hWnd = NULL` 让 `WM_HOTKEY` 投递到该线程自己的消息队列（`GetMessageW` 循环），因此不需要隐藏窗口类或 WndProc 回调；
+  停止时 `PostThreadMessageW(tid, WM_QUIT)` 并 `UnregisterHotKey`。回调只做 `ui_queue.put(("hotkey", action))`，
+  Tk 的控件操作仍然全部在主线程（`_drain_events` 每 30 ms 处理）。默认键：`Ctrl+Alt+G/O/H/R`；
+  被其它程序占用时 `RegisterHotKey` 返回 0，启动器日志列出失败项；`--no-hotkeys` 整体关闭。
+  `parse_hotkey` / `format_hotkey` 是纯函数（单测不碰 Win32）。
+- **对话历史**：`app/history.py` 的 `HistoryWindow(tk.Toplevel)` + `ttk.Treeview`（clam 主题、深色配色、`topmost`），
+  `format_utterance_row()` 是纯函数（单测覆盖）。启动器在 `_tick` 里把新 Utterance 追加到 `_history_utts` 并喂给已打开的窗口；
+  新会话开始时清空。双击一行复制译文到剪贴板。
+- **覆盖层显隐**：`Overlay.render()` 总是缓存 `_last_items`；`hidden=True` 时只清空画布不绘制；`set_hidden(False)` 立即用缓存重绘
+  （不重新 OCR / 翻译）。`clear()`（对话区变空）同时丢弃缓存，避免恢复时画出旧句子。
+- **重译当前句**：`LiveSession.request_retranslate()` 只设置 `threading.Event`；live 线程下一轮轮询看到事件后清掉事件、
+  重置帧签名/稳定确认/`_last_key`（钩子路径同时清 `_last_hook_key`），走一遍完整的抓帧→稳定确认→OCR→翻译→覆盖→TTS。
+  实测第 2 次处理同一句时翻译 0 ms（缓存命中）、OCR ~300 ms、上屏 444–457 ms、首音频 650–800 ms。
+- **忽略正则**：`region.ignore` 在 `exclude` 之后、分组之前用 `filter_ignored()` 过滤 OCR 行（`re.search` 命中整行即丢）；
+  钩子文本同样检查；非法正则运行时跳过、`validate.py` 告警。运行统计新增 `ignored_lines`。
+- **实测（2026-12-16）**：Learn to Code RPG 4 条记录（3 句 + 1 次重译）`polls 160 · changed 25 · ocr_runs 4 · tts_jobs 4`，
+  上屏 693–832 ms、首音频 935–1066 ms；`Ctrl+Alt+G` 停止后 1.1 s 重新开启并翻译当前句（上屏 766 ms）。
+  YTTD 6 条记录（5 句 + 1 次重译）`polls 181 · changed 14 · ocr_runs 6 · tts_jobs 6`。记录见
+  `docs/verification/2026-12-16_v03_hotkeys_history.md`。
+- **验证方法的一个坑**：`PrintWindow(PW_RENDERFULLCONTENT)` 对带 `-transparentcolor` 的分层覆盖窗只返回单色，
+  所以覆盖层显隐是借启动器 `--proof`（临时放开 `WDA_EXCLUDEFROMCAPTURE` 120 ms）截图对照验证的。
+
 ## 3. 覆盖渲染的技术取舍
 
 - **窗口必须是无边框窗口化**：独占全屏由 DWM bypass 接管，分层窗不可见。产品在启动时检测 `display_mode`，非 borderless 时给出一次性提示（manifest `capture.display_mode` 记录已验证的模式）。

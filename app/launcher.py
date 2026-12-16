@@ -15,7 +15,6 @@ import argparse
 import json
 import queue
 import subprocess
-import sys
 import threading
 import time
 import tkinter as tk
@@ -23,12 +22,13 @@ import tkinter.messagebox as messagebox
 from pathlib import Path
 
 from .audio import AudioPlayer
+from .history import HistoryWindow
+from .hotkeys import DEFAULT_HOTKEYS, HotkeyManager
 from .library import InstalledGame, scan_all
 from .live import LiveSession
 from .ocr_engine import OcrEngine
 from .overlay import Overlay
 from .platform_win import (
-    Rect,
     WindowInfo,
     client_rect,
     find_game_window,
@@ -92,6 +92,10 @@ class Launcher(tk.Tk):
         self._seen_utt = 0
         self._tick_job = None
         self._ui_queue: queue.Queue = queue.Queue()
+        self._history: HistoryWindow | None = None
+        self._history_utts: list[dict] = []
+        self._keys: HotkeyManager | None = None
+        self._hotkeys_enabled = not getattr(args, "no_hotkeys", False)
 
         # cached heavy engines
         self._ocr: dict[bool, OcrEngine] = {}
@@ -107,6 +111,10 @@ class Launcher(tk.Tk):
         self._build_ui()
         self._reload_rules()
         self.after(40, self._drain_events)
+        if self._hotkeys_enabled:
+            self._start_hotkeys()
+        if getattr(args, "open_history", False):
+            self.after(400, self._ensure_history)
 
         if args.target_title:
             self.manual_target = find_game_window(titles=[args.target_title])
@@ -212,15 +220,26 @@ class Launcher(tk.Tk):
         self.pick_s_btn.pack(side="left", padx=(8, 0))
         self.export_btn = self._button(tools, "导出规则草稿（提交 PR）", self._export_rule, bg=CARD, fg=FG, small=True)
         self.export_btn.pack(side="left", padx=(8, 0))
+        self.history_btn = self._button(tools, "对话历史", self._toggle_history, bg=CARD, fg=FG, small=True)
+        self.history_btn.pack(side="left", padx=(8, 0))
 
         opts = tk.Frame(right, bg=BG)
-        opts.pack(fill="x", pady=(0, 12))
+        opts.pack(fill="x", pady=(0, 4))
         for text, var in (("GPU 加速", self.gpu_var), ("中文配音", self.tts_var), ("输出到声卡", self.audio_var)):
             cb = tk.Checkbutton(
                 opts, text=text, variable=var, font=(FONT, 9), fg=FG, bg=BG, activebackground=BG,
                 activeforeground=FG, selectcolor=CARD, highlightthickness=0, bd=0, cursor="hand2",
             )
             cb.pack(side="left", padx=(0, 16))
+
+        if self._hotkeys_enabled:
+            hint = (
+                f"全局快捷键  {DEFAULT_HOTKEYS['toggle']} 开始/停止 · {DEFAULT_HOTKEYS['overlay']} 显隐覆盖层 · "
+                f"{DEFAULT_HOTKEYS['history']} 对话历史 · {DEFAULT_HOTKEYS['retranslate']} 重译当前句"
+            )
+        else:
+            hint = "全局快捷键已关闭（--no-hotkeys）· 可用界面上的按钮开始/停止、打开对话历史"
+        tk.Label(right, text=hint, font=(FONT, 8), fg=DIM, bg=BG, anchor="w").pack(fill="x", pady=(0, 10))
 
         # log
         log_frame = tk.Frame(right, bg=PANEL, highlightbackground=BORDER, highlightthickness=1)
@@ -272,6 +291,90 @@ class Launcher(tk.Tk):
     def _set_status(self, text: str, color: str = MUTED) -> None:
         self.status_lbl.configure(text=text, fg=color)
 
+    # ------------------------------------------------------------------ hotkeys / history
+    def _start_hotkeys(self) -> None:
+        try:
+            mgr = HotkeyManager(DEFAULT_HOTKEYS, on_action=lambda action: self._ui_queue.put(("hotkey", action)))
+            mgr.start()
+            self._keys = mgr
+        except Exception as exc:
+            self._log(f"全局快捷键注册失败（界面按钮不受影响）：{exc}", "warn")
+            return
+        if mgr.failed:
+            bad = "、".join(f"{spec}（{action}）" for action, spec in mgr.failed.items())
+            self._log(f"以下快捷键被其它程序占用或无效，未能注册：{bad}", "warn")
+        if mgr.registered:
+            active = " · ".join(mgr.registered.values())
+            self._log(f"全局快捷键已就绪：{active}", "muted")
+
+    def _on_hotkey(self, action: str) -> None:
+        if action == "toggle":
+            if self.busy:
+                self._log("引擎还在加载，请稍候……", "muted")
+            elif self.running:
+                self._stop()
+            else:
+                self._start()
+        elif action == "overlay":
+            self._toggle_overlay()
+        elif action == "history":
+            self._toggle_history()
+        elif action == "retranslate":
+            if self.running and self.session is not None:
+                self.session.request_retranslate()
+                self._log("重译当前句：重新识别并翻译屏幕上的台词…", "accent")
+                self._set_status("正在重译当前句…", ACCENT)
+            else:
+                self._log("当前没有运行中的会话，无法重译。", "muted")
+
+    def _toggle_overlay(self) -> None:
+        if self.overlay is None:
+            return
+        hidden = self.overlay.toggle_hidden()
+        if hidden:
+            self._log("覆盖层已隐藏（游戏原文可见），再按一次恢复。", "accent")
+            self._set_status(f"覆盖层已隐藏 · {DEFAULT_HOTKEYS['overlay']} 恢复", WARN)
+            self.card_status.configure(text="运行中 · 覆盖层已隐藏", fg=WARN)
+        else:
+            self._log("覆盖层已恢复显示。", "accent")
+            self._set_status("运行中 · 覆盖层已恢复", GOOD)
+            n = len(self.session.utterances) if self.session is not None else 0
+            self.card_status.configure(text=f"运行中 · 已译 {n} 句", fg=GOOD)
+
+    def _ensure_history(self) -> HistoryWindow | None:
+        if self._history is not None:
+            try:
+                self._history.deiconify()
+                self._history.lift()
+                return self._history
+            except tk.TclError:
+                self._history = None
+        try:
+            win = HistoryWindow(self, on_close=self._on_history_closed)
+            win.set_rows(self._history_utts)
+            self._history = win
+            return win
+        except Exception as exc:
+            self._log(f"打开对话历史失败：{exc}", "warn")
+            self._history = None
+            return None
+
+    def _toggle_history(self) -> None:
+        if self._history is not None:
+            self._on_history_closed()
+            return
+        win = self._ensure_history()
+        if win is not None:
+            self._log("对话历史窗口已打开（再按快捷键或点「对话历史」隐藏）。", "muted")
+
+    def _on_history_closed(self) -> None:
+        win, self._history = self._history, None
+        if win is not None:
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
+
     def _reload_rules(self) -> None:
         if self.running:
             return
@@ -321,7 +424,7 @@ class Launcher(tk.Tk):
         for w in warns:
             self._log(f"规则文件读取告警：{w}", "warn")
         if entries:
-            keep = self.selected_id or (f"rule" and None)
+            keep = self.selected_id
             idx = next((i for i, e in enumerate(entries) if e["id"] == keep), 0)
             self.listbox.selection_set(idx)
             self._on_list_select()
@@ -707,6 +810,9 @@ class Launcher(tk.Tk):
                 except Exception:
                     pass
             self.overlay = Overlay(self, crect)
+            self._history_utts = []
+            if self._history is not None:
+                self._history.clear()
             ui_q = self._ui_queue
             self.session = LiveSession(
                 game=game,
@@ -868,6 +974,8 @@ class Launcher(tk.Tk):
                     self._engine_ready(payload)
                 elif kind == "error":
                     self._fail_start(f"引擎加载失败：{payload}")
+                elif kind == "hotkey":
+                    self._on_hotkey(str(payload))
         except queue.Empty:
             pass
         except Exception as exc:
@@ -901,6 +1009,12 @@ class Launcher(tk.Tk):
             voice = (u.get("voice") or {}).get("kokoro_voice", "")
             head = f"{spk + '：' if spk else ''}"
             self._log(f"{head}{u['source']}  →  {u['zh']}{lat_txt}" + (f"  ♪{voice}" if voice else ""), "good")
+            self._history_utts.append(u)
+            if self._history is not None:
+                try:
+                    self._history.add(u)
+                except tk.TclError:
+                    self._history = None
         self._seen_utt = len(utts)
         stats = snap.get("stats", {})
         self.stats_lbl.configure(
@@ -912,6 +1026,12 @@ class Launcher(tk.Tk):
     # ------------------------------------------------------------------ close
     def _on_close(self) -> None:
         try:
+            if self._keys is not None:
+                try:
+                    self._keys.stop()
+                except Exception:
+                    pass
+                self._keys = None
             if self.running or self.session is not None:
                 self._stop()
         finally:
@@ -947,6 +1067,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--proof-at", type=float, default=5.0, help="seconds after session start to take --proof")
     ap.add_argument("--session-json", default=None, help="write the session snapshot JSON on stop (smoke/measurement)")
     ap.add_argument("--quit-after", type=float, default=None, help="close after N seconds (smoke)")
+    ap.add_argument("--no-hotkeys", action="store_true", help="disable global hotkeys (tests / automation)")
+    ap.add_argument("--open-history", action="store_true", help="open the dialogue history window at startup")
     args = ap.parse_args(argv)
     app = Launcher(args)
     app.protocol("WM_DELETE_WINDOW", app._on_close)

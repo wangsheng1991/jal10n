@@ -32,13 +32,16 @@
 ## 2. 提交代码
 
 ```bash
-python -m pip install -r requirements-dev.txt     # 单元测试只需要这些
-python -m unittest discover -s tests -t . -v      # 49 项，全绿才能提 PR
+python -m pip install -r requirements-dev.txt     # 单元测试 + lint 只需要这些
+python -m ruff check .                            # lint（pyproject.toml：E9/F/W6 正确性规则）
+python -m unittest discover -s tests -t . -v      # 72 项，全绿才能提 PR
 ```
 
 - 引擎改动请保持"默认全离线、零 API Key"；云端模型只能作为可选 A/B。
-- 新行为请补单元测试（不需要 GPU/模型），并更新 `README.md` / `docs/TECH_STACK.md` 中受影响的数字。
+- 新行为请补单元测试（不需要 GPU/模型，也不要注册真实全局快捷键），并更新 `README.md` / `docs/TECH_STACK.md` 中受影响的数字。
 - 不要写进游戏安装目录；「停止并还原」只能撤掉覆盖窗。
+- 新增规则字段必须同步更新 `manifest/schema/v1.json`、`manifest/validate.py`（如需要语义检查）与 `manifest/README.md`。
+- 改完记得在 `CHANGELOG.md` 的 `Unreleased` 或对应版本下加一行。
 
 ## 3. 报告问题
 
@@ -52,6 +55,7 @@ python -m unittest discover -s tests -t . -v      # 49 项，全绿才能提 PR
 - **Game rules** are plain JSON files in `rules/games/<slug>.json`. Create one from the
   launcher ("导出规则草稿"), validate with `python manifest/validate.py <file>`, and open a PR.
   Include provenance (tester, UTC date, game build, resolution, window mode).
-- **Code PRs**: install `requirements-dev.txt`, run `python -m unittest discover -s tests -t . -v`,
-  stay offline-by-default, never write into game directories, add a model-free unit test.
+- **Code PRs**: install `requirements-dev.txt`, run `python -m ruff check .` and
+  `python -m unittest discover -s tests -t . -v`, stay offline-by-default, never write into game directories,
+  add a model-free unit test, and note the change in `CHANGELOG.md`.
 - Kernel-level anti-cheat games are policy-blocked and will be rejected by the validator.

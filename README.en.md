@@ -2,8 +2,16 @@
 
 **中文:** [README.md](README.md)
 
+[![CI](https://github.com/wangsheng1991/jal10n/actions/workflows/ci.yml/badge.svg)](https://github.com/wangsheng1991/jal10n/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/wangsheng1991/jal10n?display_name=tag)](https://github.com/wangsheng1991/jal10n/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
+
 > Pick a game → one click → the original dialogue text is replaced in place with Chinese and read aloud
 > in a per-character voice. Fully offline, zero API keys, click-through, never touches game files.
+> Current version **v0.3.0** ([changelog](CHANGELOG.md) · [releases](https://github.com/wangsheng1991/jal10n/releases) ·
+> [roadmap](ROADMAP.md) · [FAQ (zh)](docs/FAQ.md)).
 
 ![JaL10n desktop launcher while running](docs/media/launcher.png)
 
@@ -33,11 +41,45 @@ game and a freeware RPG Maker MV game).
 - **In-place overlay**: topmost colour-key layered window, click-through, excluded from screen capture
   (`WDA_EXCLUDEFROMCAPTURE`) so the live loop never OCRs its own output.
 - **Voice-over**: speaker name line → `voices` rules (exact, then `*`) → Kokoro-82M streaming Chinese TTS → speaker.
+- **Global hotkeys** (work while the game is in the foreground, no admin rights): `Ctrl+Alt+G` start/stop,
+  `Ctrl+Alt+O` show/hide the overlay, `Ctrl+Alt+H` dialogue history, `Ctrl+Alt+R` re-translate the current line;
+  conflicts are reported in the launcher log and `--no-hotkeys` disables them.
+- **Dialogue history window**: index, speaker, OCR source, Chinese translation, time-to-overlay, voice;
+  double-click a row to copy the translation.
 - **Rule validation**: JSON Schema (2020-12) + semantic checks (duplicate ids, kernel anti-cheat rejection,
   unverified example regions), run in CI. Regions may declare `exclude` dead zones (a HUD button or choice
-  window that a game keeps drawing inside the dialogue box).
+  window that a game keeps drawing inside the dialogue box) and `ignore` regexes that drop non-dialogue OCR
+  lines wherever they appear (e.g. `^Move$`).
 - Also included: Steam/Epic/GOG/standalone game scanner; clipboard / in-process text-hook fast path;
   faster-whisper intelligibility check (CER) for the generated speech; JSON session snapshots with per-stage timings.
+
+## New in v0.3: hotkeys · dialogue history · overlay toggle
+
+| Hotkey | Action |
+|---|---|
+| `Ctrl+Alt+G` | Start / stop the session (stopping removes the overlay; game files are never modified) |
+| `Ctrl+Alt+O` | Show / hide the overlay without stopping (hidden = original game text; restore is instant) |
+| `Ctrl+Alt+H` | Show / hide the dialogue history window |
+| `Ctrl+Alt+R` | Re-OCR and re-translate the line that is on screen right now |
+
+Dialogue history window (`app/history.py`; toolbar button or `Ctrl+Alt+H`):
+
+![Dialogue history window](docs/media/history.png)
+
+`Ctrl+Alt+O` hides / restores the overlay (same line, Your Turn To Die, `--proof` screenshots):
+
+| Overlay shown (Chinese) | Hidden with `Ctrl+Alt+O` (original text) |
+|---|---|
+| ![overlay shown](docs/media/yttd_overlay_shown.png) | ![overlay hidden](docs/media/yttd_overlay_hidden.png) |
+
+Rule field `region.ignore` (already set in the Your Turn To Die rule to drop the exploration-mode "Move" label):
+
+```json
+"ignore": ["^Move$"]
+```
+
+All of the above was exercised on the two real games; evidence and raw session snapshots:
+[docs/verification/2026-12-16_v03_hotkeys_history.md](docs/verification/2026-12-16_v03_hotkeys_history.md).
 
 ## Real-game demo: Learn to Code RPG
 
@@ -105,7 +147,11 @@ One clean run (5 lines, starting from the line already on screen at the first fr
 > Caveat up front: two real games (Ren'Py 1080p / RPG Maker MV 816×624) are verified end-to-end so far; the
 > Witcher 3 / Steins;Gate rules in `manifest/examples/` still have draft region geometry (the validator warns).
 
-## Quick start (Windows 10/11 x64, Python 3.10+)
+## Download & quick start (Windows 10/11 x64, Python 3.10+)
+
+**Download**: [Releases](https://github.com/wangsheng1991/jal10n/releases) ships `JaL10n-v<version>.zip` (source
+snapshot) plus `SHA256SUMS.txt`. There is **no .exe installer yet** (PyInstaller packaging is on the
+[roadmap](ROADMAP.md)); unzip and run the same two steps. Or `git clone https://github.com/wangsheng1991/jal10n.git`.
 
 ```bat
 :: 1) once, from the repository root:
@@ -122,15 +168,22 @@ Then in the launcher:
 2. Select it on the left: built-in rules / examples / scanned installed games / "choose any window".
 3. Check the dialogue region on the right; for a new game drag "框选对话区" (dialogue box) and
    "框选说话人" (speaker name line).
-4. Click **▶ 一键开启汉化 + 配音** — the launcher moves behind the game, the overlay shows Chinese in place
-   and speaks it.
-5. To stop, Alt+Tab back to the launcher and click **■ 停止并还原**.
+4. Click **▶ 一键开启汉化 + 配音** (or press `Ctrl+Alt+G`) — the launcher moves behind the game, the overlay
+   shows Chinese in place and speaks it.
+5. To stop, press `Ctrl+Alt+G` or Alt+Tab back to the launcher and click **■ 停止并还原**.
+6. In game: `Ctrl+Alt+O` to compare with the original text, `Ctrl+Alt+H` for the history window,
+   `Ctrl+Alt+R` to re-translate the current line.
+
+The first session loads the offline models (~10–20 s); stopping and starting again reuses the loaded engines (~1 s).
+Hotkey conflicts, missing audio devices etc. are reported in the launcher log. See [docs/FAQ.md](docs/FAQ.md) (zh).
 
 Command line (debug / demo):
 
 ```bash
 .venv\Scripts\python.exe -m app.launcher
 .venv\Scripts\python.exe -m app.launcher --no-gpu --no-tts
+.venv\Scripts\python.exe -m app.launcher --no-hotkeys              # disable global hotkeys
+.venv\Scripts\python.exe -m app.launcher --open-history            # open the history window at startup
 .venv\Scripts\python.exe scripts\fetch_models.py --check
 ```
 
@@ -182,20 +235,47 @@ Live loop (`app/live_demo`, 3 lines + 1 clear): 176 polls / 4 OCR runs; line cha
 - **Kokoro needs `misaki[zh]` phonemes** and `ONNX_PROVIDER=CUDAExecutionProvider` (TensorRT is listed first
   and silently drops to CPU when nvinfer is missing).
 
+## How it compares (honest version)
+
+Every tool in this space has its own strength; JaL10n does not replace any of them. It aims to make the
+"fully offline, zero-config, in-place overlay + character voice-over" route work out of the box. Capabilities
+below are taken from each project's README; check their docs for details.
+
+| | JaL10n | [LunaTranslator](https://github.com/HIllya51/LunaTranslator) (~14.7k★) | [RSTGameTranslation](https://github.com/thanhkeke97/RSTGameTranslation) (~800★) | [Textractor](https://github.com/Artikash/Textractor) (~2.7k★) |
+|---|---|---|---|---|
+| Core route | Rule-driven: screen OCR (or hook fast path) → in-place overlay + TTS | Memory HOOK first + OCR / embedded translation, many engines & APIs | Real-time screen translation: OCR + erase-and-overlay + voice translation | Text extraction (HOOK) only — no translation or overlay |
+| Zero-key fully offline by default | ✅ OCR, MT and TTS all local | Offline engines exist, but you configure engines / models / APIs | Local (Ollama / LM Studio etc.) and online services | n/a |
+| In-place overlay, click-through | ✅ colour-key, excluded from capture | Embedded translation / floating windows | ✅ its main feature | ❌ |
+| Speaker → multi-voice TTS | ✅ name box/regex → `voices` rules → Kokoro Chinese TTS | Many TTS engines | Several TTS services + voice translation | ❌ |
+| Global hotkeys | ✅ `Ctrl+Alt+G/O/H/R` (fixed defaults) | Configurable | ✅ full hotkey table | n/a |
+| Dialogue history | ✅ history window (source/zh/latency/voice, double-click copy) | History / language-learning panel | ✅ ChatBox | ❌ |
+| Game profiles / rule manifest | ✅ JSON Schema + validator + CI, export-to-PR | Per-game config | ✅ Game profiles / multiple regions / exclude regions | Hook list |
+| In-memory game hooks | ❌ transport layer only (clipboard / in-process queue) | ✅ strong (incl. emulators) | ❌ (screen route) | ✅ strong |
+| Languages | ❌ en→zh only | ✅ many | ✅ many services | n/a |
+| Verified real games | 2 end-to-end | mature, large user base | mature, ships releases | mature |
+| License | MIT | GPL-3.0 | BSD (per repo) | GPL-3.0 |
+
+In short: for HOOKs, many languages or online LLM translation use LunaTranslator or Textractor; for a mature
+screen-overlay tool with hotkeys and hosted services RSTGameTranslation is ahead; for "no API key, no engine
+setup, subtitle in place + Chinese voice", try JaL10n — knowing it is young and only two games are verified.
+
 ## Repository layout
 
 ```
-app/                     engine + launcher (launcher.py, rules.py, region_picker.py, live.py, overlay.py,
-                         ocr_engine.py, layout.py, translate.py, tts.py, audio.py, library.py, hooks.py, asr.py,
-                         platform_win.py, pipeline.py, demo.py, live_demo.py)
+app/                     engine + launcher (launcher.py, hotkeys.py, history.py, rules.py, region_picker.py,
+                         live.py, overlay.py, ocr_engine.py, layout.py, translate.py, tts.py, audio.py,
+                         library.py, hooks.py, asr.py, platform_win.py, pipeline.py, demo.py, live_demo.py)
 rules/games/             built-in game rules (learn-to-code-rpg.json, your-turn-to-die.json are the verified ones)
 manifest/                schema/v1.json, examples/, validate.py (schema + semantic checks)
 scripts/fetch_models.py  downloads Kokoro weights and installs the Argos en->zh package
+scripts/build_release.py builds dist/JaL10n-v<version>.zip + SHA256SUMS.txt (used by the Release workflow)
 setup_windows.cmd · run_launcher.cmd · run_demo.cmd
-docs/                    PROJECT_CHARTER.zh.md, TECH_STACK.md, verification/, media/
-tests/                   49 unit tests (no GPU / no models needed)
-.github/                 CI (tests + validate all rules), PR template, game-request issue template
-LICENSE (MIT) · THIRD_PARTY_NOTICES.md · CONTRIBUTING.md
+docs/                    PROJECT_CHARTER.zh.md, TECH_STACK.md, FAQ.md, verification/, media/
+tests/                   72 unit tests (no GPU / no models needed)
+.github/                 CI (ruff + 72 tests + validate all rules), Release workflow (on v* tags), Dependabot,
+                         PR template, issue templates (bug / feature / game rule request)
+CHANGELOG.md · ROADMAP.md · SECURITY.md · CODE_OF_CONDUCT.md · CONTRIBUTING.md · pyproject.toml · .gitattributes
+LICENSE (MIT) · THIRD_PARTY_NOTICES.md
 ```
 
 ## Known limitations
@@ -206,7 +286,9 @@ LICENSE (MIT) · THIRD_PARTY_NOTICES.md · CONTRIBUTING.md
   rules are still drafts. Ib (RPG Maker 2000, 640×480, 15 px pixel font) was measured but its OCR errors make
   the translation unusable, so its rule is not shipped; Beneath a Steel Sky (ScummVM) never reached a stable
   subtitled dialogue in testing, so no rule was written.
-- No installer yet: requires Python 3.10+ and `setup_windows.cmd`; PyInstaller packaging is not done.
+- No .exe installer yet: Releases carry a source snapshot; requires Python 3.10+ and `setup_windows.cmd`.
+- Hotkeys are fixed defaults (`Ctrl+Alt+G/O/H/R`); custom bindings are on the roadmap. `--no-hotkeys` disables them.
+- The history window is topmost and can cover part of the game; hide it with `Ctrl+Alt+H` or drag it.
 - The overlay is pinned to the window position at session start; moving/resizing/minimising needs a restart.
 - Speaker detection is rule-driven (name box + regex); games without a name box get one default voice.
 - Translation quality is Argos offline NMT (occasional dropped words); glossary helps with names, not grammar.
@@ -214,8 +296,18 @@ LICENSE (MIT) · THIRD_PARTY_NOTICES.md · CONTRIBUTING.md
   transport layer (clipboard + in-process queue), Textractor bridging is not done.
 - Windows only; measured only on an RTX 4090 (mid-range GPUs untested).
 
+## Contributing & community
+
+- No code needed to contribute: a game rule (`rules/games/<slug>.json`) is the most valuable PR — see
+  [CONTRIBUTING.md](CONTRIBUTING.md).
+- Bugs / ideas / new game requests: use the [issue templates](https://github.com/wangsheng1991/jal10n/issues/new/choose).
+- Security issues: follow [SECURITY.md](SECURITY.md) (private report), please don't open a public issue.
+- Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1).
+- [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md) · [docs/FAQ.md](docs/FAQ.md) (Chinese).
+
 ## License
 
 Code: [MIT](LICENSE). Third-party components and models: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 LearnToCodeRPG is used as a test subject only (BSD-3-Clause); the repository ships rule coordinates and
-glossary for it, no game assets.
+glossary for it, no game assets. The Your Turn To Die English freeware release is used as a test subject
+only; only coordinates, regexes, glossary entries and voice mappings are shipped.

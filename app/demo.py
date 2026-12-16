@@ -12,7 +12,6 @@ import json
 import re
 import statistics
 import sys
-import time
 import tkinter as tk
 from pathlib import Path
 

@@ -61,6 +61,12 @@
           "items": { "$ref": "#/$defs/rect" },
           "description": "Dead zones inside the region (normalised to the client rect) whose OCR lines are dropped, e.g. a persistent HUD button drawn over the dialogue box."
         },
+        "ignore": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Regexes matched against each OCR line's stripped text; matching lines are dropped before grouping (e.g. ^Move$ for an exploration label drawn in the dialogue region). Anchor with ^...$ for an exact-line match."
+        },
         "notes": { "type": "string" }
       }
     },

@@ -37,7 +37,7 @@
 |---|---|
 | `display_mode[]` | 已验证可用的显示模式；`exclusive_fullscreen` 只有验证过 DXGI flip-model 捕获才能写，否则校验器告警 |
 | `hook_priority` | `hook_first`（默认）/ `ocr_first` / `hook_only` |
-| `regions[]` | `{id, label?, kind, rect{x,y,w,h}, text_language?, input?, ocr_profile?, poll_interval_ms?, exclude?}` |
+| `regions[]` | `{id, label?, kind, rect{x,y,w,h}, text_language?, input?, ocr_profile?, poll_interval_ms?, exclude?, ignore?}` |
 | `asr` | `{enabled, language, vad_threshold}`，过场语音听译用 |
 
 `kind`：`dialogue`（正文） / `subtitle` / `speaker_name`（说话人名字条） / `hud` / `menu`，各自独立轮询。
@@ -45,6 +45,9 @@
 `exclude[]`：区域内部的**死区**（`{x,y,w,h}`，同样按客户区归一化，且必须落在本区域内）。实时循环对对话区 OCR 后，
 行框中心落进任一死区的 OCR 行会被丢弃——用来屏蔽叠在对话框上的常驻按钮/水印/选项框（例如 Your Turn To Die 左下角
 的「Data」存档按钮与右侧选项框），避免它们变成正文或多余译文。示例：`rules/games/your-turn-to-die.json`。
+`ignore[]`：一组正则，对 OCR 每一行去掉首尾空白后的文本做 `re.search` 匹配，命中即丢弃（在 `exclude` 之后、分组之前执行；
+钩子文本同样适用）。用来屏蔽位置会变或形状不规则、无法用矩形框掉的非台词文字，例如探索模式画在对话区里的地图标签
+`"ignore": ["^Move$"]`（YTTD 规则已带）。只忽略整行时请加 `^...$` 锚点；非法正则在 `validate.py` 里告警，客户端运行时跳过。
 
 ### `hook.profiles[]`
 
@@ -91,7 +94,7 @@ python manifest/validate.py manifest/examples/manifest.example.json
 ```
 
 Schema（JSON Schema 2020-12）+ 语义检查：重复 ID、重复 region、`speakers.region` 未声明、
-说话人区域不在对话区域内、`exclude` 死区超出所在区域（告警）、`hook_only` 却没有钩子、术语/音色重复定义、`kernel_level` 反作弊、
+说话人区域不在对话区域内、`exclude` 死区超出所在区域（告警）、`ignore` 不是合法正则（告警）、`hook_only` 却没有钩子、术语/音色重复定义、`kernel_level` 反作弊、
 未验证几何（告警）、缺术语表（告警）。退出码 0 = 无 error，可直接用作 CI 关卡。
 
 ## 贡献流程

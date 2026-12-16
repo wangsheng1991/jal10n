@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 常见问题 / FAQ
+    url: https://github.com/wangsheng1991/jal10n/blob/main/docs/FAQ.md
+    about: 安装、模型、显卡加速、快捷键、OCR 误读等常见问题先看这里
+  - name: 贡献指南 / Contributing
+    url: https://github.com/wangsheng1991/jal10n/blob/main/CONTRIBUTING.md
+    about: 提交游戏规则（不需要写代码）或代码改动的流程
+  - name: 安全漏洞 / Security
+    url: https://github.com/wangsheng1991/jal10n/security/advisories/new
+    about: 请通过私密的安全公告报告漏洞，不要公开提交 Issue
