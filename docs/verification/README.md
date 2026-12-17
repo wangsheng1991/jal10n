@@ -2,6 +2,26 @@
 
 这里保存真实游戏上跑出来的原始数据，供复核与对比。
 
+## 2026-12-17 · v0.4.0 跟随窗口 / 自定义快捷键 / 规则同步 / 模型自检 / 历史导出 / 安装程序
+
+在 Your Turn To Die 真窗口上测了 v0.4.0 的新能力，记录与截图说明见
+[`2026-12-17_v04_window_follow_hotkeys_sync.md`](2026-12-17_v04_window_follow_hotkeys_sync.md)：
+
+- 覆盖层跟随游戏窗口：移动 (+140,+110) 后覆盖层矩形与客户区差值 0（`docs/media/window_follow.png`）；
+  最小化后可见覆盖窗 1 → 0，恢复后 0 → 1；`MoveWindow` 缩放 1084×781 → 816×624 → 1184×811 三次 `--proof` 截图尺寸逐一相等，
+  `geometry_events 2`。原始快照：[`2026-12-17_v04_window_follow_session.json`](2026-12-17_v04_window_follow_session.json)
+  （`polls 315 · ocr_runs 4 · geometry_events 1`，含 1 条 `--proof` 自捕获假记录）、
+  [`2026-12-17_v04_resize_session.json`](2026-12-17_v04_resize_session.json)（`polls 186 · ocr_runs 3 · geometry_events 2`）。
+- 快捷键可配置：`config.json` 改成 `Ctrl+Alt+F9/F10/F11/F12` 后默认键失效、新键逐一生效（开/关历史、重译缓存命中、停止写快照）；
+  快照 [`2026-12-17_v04_hotkeys_session.json`](2026-12-17_v04_hotkeys_session.json)（`polls 303 · ocr_runs 2`）。
+  「快捷键设置」窗口真实 Tk 实测非法输入红字报错、重复报错、`alt + ctrl + t` 规范化为 `Ctrl+Alt+T` 并保存（`docs/media/settings.png`）。
+- 规则同步真实网络：首次 `新增 2`，再跑 `未变 2`；启动器 `--sync-rules` 在全新目录写入两份规则并更新日志 / 状态栏（`docs/media/sync_rules.png`）。
+- 模型自检：正常时日志「离线模型自检通过」；Kokoro 目录缺失时底部出现黄色提示条与下载按钮（`docs/media/model_banner.png`）。
+- 历史导出 TXT：104 字节，UTF-8 BOM + CRLF，格式 `[1] Speaker: 原文` / `    → 译文`。
+- 安装程序 `JaL10n-v0.4.0-Setup.exe`（4,520,448 字节）：静默安装 0.2 s 解压 100 个文件（与 zip 内 99 个逐文件 SHA-256 一致）；
+  GUI 安装创建快捷方式与 `HKCU\...\Uninstall\JaL10n` 卸载项；`uninstall.cmd` 清除目录、快捷方式与注册表项（`docs/media/installer.png`）。
+- 108 项单元测试全部通过，ruff 无告警。
+
 ## 2026-12-16 · v0.3.0 全局快捷键 / 对话历史 / 覆盖层显隐 / 重译当前句
 
 在两款实机验证过的游戏上测了 v0.3.0 的交互能力（完整记录见

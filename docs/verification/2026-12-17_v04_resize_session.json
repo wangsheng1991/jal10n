@@ -1,0 +1,95 @@
+{
+  "stats": {
+    "polls": 186,
+    "changed": 10,
+    "ocr_runs": 3,
+    "same_text_skips": 0,
+    "tts_jobs": 3,
+    "ignored_lines": 0,
+    "geometry_events": 2
+  },
+  "utterances": [
+    {
+      "index": 1,
+      "speaker": "???",
+      "source": "Just a random question, but you know what a majority vote is?'",
+      "zh": "只是一个随机的问题,但你知道什么是多数决吗?\"",
+      "timings_ms": {
+        "ocr": 243.1,
+        "translate": 119.4,
+        "layout": 24.3,
+        "overlay_submitted": 537.2,
+        "tts_first_chunk": 391.5,
+        "first_audio_submit": 928.9,
+        "tts_total": 391.6
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 2,
+      "speaker": "???",
+      "source": "Just a random question, but t you know 1 what a majority vote is?\"",
+      "zh": "随便问个问题,但你知道一个多数决是什么吗?\"",
+      "timings_ms": {
+        "ocr": 369.4,
+        "translate": 111.4,
+        "layout": 12.4,
+        "overlay_submitted": 611.3,
+        "tts_first_chunk": 342.9,
+        "first_audio_submit": 954.3,
+        "tts_total": 342.9
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 3,
+      "speaker": null,
+      "source": "？?? Just a random question, but you know what a majority vote is?'",
+      "zh": "? ? ? ? ♪ ? ♪ 只是一个随机的问题,但你知道什么是多数决吗?\"",
+      "timings_ms": {
+        "ocr": 421.7,
+        "translate": 93.2,
+        "layout": 26.1,
+        "overlay_submitted": 669.4,
+        "tts_first_chunk": 172.6,
+        "first_audio_submit": 842.2
+      },
+      "voice": {
+        "voice_id": "zh_female_young_01",
+        "kokoro_voice": "zf_xiaoxiao",
+        "voice_rule": "*",
+        "speed": 1.0
+      }
+    }
+  ],
+  "tts_records": {
+    "1": {
+      "tts_first_chunk_ms": 391.5,
+      "first_audio_submit_ms": 928.9,
+      "tts_total_ms": 391.6,
+      "audio_s": 3.94,
+      "sentences": 1,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    },
+    "2": {
+      "tts_first_chunk_ms": 342.9,
+      "first_audio_submit_ms": 954.3,
+      "tts_total_ms": 342.9,
+      "audio_s": 3.73,
+      "sentences": 1,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    }
+  }
+}

@@ -251,12 +251,14 @@ class LiveSession:
         self.utterances: list[Utterance] = []
         self.stats = {
             "polls": 0, "changed": 0, "ocr_runs": 0, "same_text_skips": 0,
-            "tts_jobs": 0, "ignored_lines": 0,
+            "tts_jobs": 0, "ignored_lines": 0, "geometry_events": 0,
         }
         self._stop = threading.Event()
         self._force_retranslate = threading.Event()
         self._thread: threading.Thread | None = None
         self._last_key: str | None = None
+        self._last_crect = None
+        self._minimized = False
 
     # -- speaker attribution (same rule as RealtimeTranslator) --------------
     def _speaker_of(self, block: Block) -> str | None:
@@ -305,6 +307,24 @@ class LiveSession:
             self._thread.join(timeout=30)
         if self.tts_worker is not None:
             self.tts_worker.close()
+
+    def _track_geometry(self, crect) -> bool:
+        """Tell the UI whenever the game window moves or resizes.
+
+        Returns True when the client size changed (detection state is reset by
+        the caller so the resized frame is OCR'd fresh). Position-only moves do
+        not need a re-OCR: the dialogue crop is in client coordinates.
+        """
+        if self._last_crect is None:
+            self._last_crect = crect
+            return False
+        if crect == self._last_crect:
+            return False
+        old = self._last_crect
+        self._last_crect = crect
+        self.stats["geometry_events"] = self.stats.get("geometry_events", 0) + 1
+        self.ui_queue.put(("geometry", crect))
+        return (crect.w, crect.h) != (old.w, old.h)
 
     def request_retranslate(self) -> None:
         """Re-OCR and re-translate the line on screen right now (Ctrl+Alt+R).
@@ -421,16 +441,37 @@ class LiveSession:
                 self._last_key = None
                 self._last_hook_key = None
 
+            try:
+                crect = client_rect(hwnd)
+            except RuntimeError:
+                # game minimised / hidden: withdraw the overlay once and idle
+                if not self._minimized:
+                    self._minimized = True
+                    self.ui_queue.put(("geometry_min", True))
+                self._stop.wait(self.poll_ms / 1000)
+                continue
+            if self._minimized:
+                self._minimized = False
+                self.ui_queue.put(("geometry_min", False))
+                prev_sig = None
+                pending_sig = None
+                pending_hits = 0
+                self._last_key = None
+                self._last_crect = None
+            if self._track_geometry(crect):
+                # client size changed: boxes/crops from before are stale
+                prev_sig = None
+                pending_sig = None
+                pending_hits = 0
+                self._last_key = None
+                self._text_roi = None
+
             if self.hook is not None:
                 hooked = self.hook.poll()
                 if hooked:
                     self.stats["hook_lines"] = self.stats.get("hook_lines", 0) + len(hooked)
-                    try:
-                        crect = client_rect(hwnd)
-                        for line in hooked:
-                            self._process_hook_line(line, crect)
-                    except RuntimeError:
-                        pass
+                    for line in hooked:
+                        self._process_hook_line(line, crect)
                     self._stop.wait(self.poll_ms / 1000)
                     continue
                 if self.hook_priority == "hook_only":
@@ -438,11 +479,6 @@ class LiveSession:
                     self._stop.wait(self.poll_ms / 1000)
                     continue
 
-            try:
-                crect = client_rect(hwnd)
-            except RuntimeError:
-                time.sleep(self.poll_ms / 1000)
-                continue
             frame_img = grab(crect)
             d = self.dialogue_region["rect"]
             crop_rect = crect.sub(d["x"], d["y"], d["w"], d["h"])

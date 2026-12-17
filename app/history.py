@@ -8,7 +8,7 @@ read-only: it never feeds anything back into the pipeline.
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import filedialog, ttk
 
 BG = "#0e1219"
 PANEL = "#151b25"
@@ -50,10 +50,21 @@ def format_utterance_row(utt) -> tuple[str, str, str, str, str, str]:
     return idx, speaker, source, zh, latency, voice
 
 
+def format_transcript(utts) -> str:
+    """Plain-text bilingual transcript: one source line followed by its translation."""
+    blocks: list[str] = []
+    for u in utts:
+        d = _as_dict(u)
+        idx, speaker, source, zh, _latency, _voice = format_utterance_row(d)
+        head = f"[{idx}] {'' if speaker == '—' else speaker + ': '}{source}"
+        blocks.append(head + "\n" + f"    → {zh}")
+    return "\n\n".join(blocks) + ("\n" if blocks else "")
+
+
 class HistoryWindow(tk.Toplevel):
     """Top-level history list owned by the launcher."""
 
-    def __init__(self, master: tk.Misc, on_close=None) -> None:
+    def __init__(self, master: tk.Misc, on_close=None, hotkey_hint: str = "Ctrl+Alt+H") -> None:
         super().__init__(master)
         self.title("JaL10n · 对话历史")
         self.geometry("1000x430+120+150")
@@ -62,6 +73,8 @@ class HistoryWindow(tk.Toplevel):
         self.attributes("-topmost", True)
         self._on_close = on_close
         self._count = 0
+        self._rows_data: list[dict] = []
+        self._default_hint = f"双击一行复制译文 · {hotkey_hint} 显示/隐藏本窗口"
 
         style = ttk.Style(self)
         try:
@@ -88,7 +101,7 @@ class HistoryWindow(tk.Toplevel):
         self.count_lbl = tk.Label(head, text="0 句", font=(FONT, 9), fg=MUTED, bg=BG)
         self.count_lbl.pack(side="left", padx=(10, 0), pady=(4, 0))
         self.hint_lbl = tk.Label(
-            head, text="双击一行复制译文 · Ctrl+Alt+H 显示/隐藏本窗口", font=(FONT, 8), fg=DIM, bg=BG
+            head, text=self._default_hint, font=(FONT, 8), fg=DIM, bg=BG
         )
         self.hint_lbl.pack(side="right", pady=(4, 0))
 
@@ -113,6 +126,10 @@ class HistoryWindow(tk.Toplevel):
             activebackground=CARD_HI, activeforeground=FG, relief="flat", bd=0, padx=12, pady=6, cursor="hand2",
         ).pack(side="left")
         tk.Button(
+            bar, text="导出对话（TXT）", command=self._export_txt, font=(FONT, 9), fg=FG, bg=CARD,
+            activebackground=CARD_HI, activeforeground=FG, relief="flat", bd=0, padx=12, pady=6, cursor="hand2",
+        ).pack(side="left", padx=(8, 0))
+        tk.Button(
             bar, text="清空", command=self.clear, font=(FONT, 9), fg=FG, bg=CARD,
             activebackground=CARD_HI, activeforeground=FG, relief="flat", bd=0, padx=12, pady=6, cursor="hand2",
         ).pack(side="left", padx=(8, 0))
@@ -124,6 +141,7 @@ class HistoryWindow(tk.Toplevel):
 
     # -- data ---------------------------------------------------------------
     def add(self, utt) -> str:
+        self._rows_data.append(_as_dict(utt))
         row = format_utterance_row(utt)
         iid = self.tree.insert("", "end", values=row)
         self.tree.see(iid)
@@ -134,6 +152,7 @@ class HistoryWindow(tk.Toplevel):
     def set_rows(self, utts) -> None:
         self.clear()
         for u in utts:
+            self._rows_data.append(_as_dict(u))
             row = format_utterance_row(u)
             self.tree.insert("", "end", values=row)
         self._count = len(self.tree.get_children())
@@ -146,6 +165,7 @@ class HistoryWindow(tk.Toplevel):
 
     def clear(self) -> None:
         self.tree.delete(*self.tree.get_children())
+        self._rows_data.clear()
         self._count = 0
         self._update_count()
 
@@ -154,6 +174,13 @@ class HistoryWindow(tk.Toplevel):
 
     def _update_count(self) -> None:
         self.count_lbl.configure(text=f"{self._count} 句")
+
+    def set_hotkey_hint(self, spec: str) -> None:
+        self._default_hint = f"双击一行复制译文 · {spec} 显示/隐藏本窗口"
+        try:
+            self.hint_lbl.configure(text=self._default_hint, fg=DIM)
+        except tk.TclError:
+            pass
 
     # -- actions ------------------------------------------------------------
     def _copy_selected(self, _ev=None) -> None:
@@ -172,9 +199,36 @@ class HistoryWindow(tk.Toplevel):
         self.hint_lbl.configure(text="已复制译文到剪贴板", fg="#57d68a")
         self.after(1600, lambda: self._safe_reset_hint())
 
+    def export_txt(self, path) -> int:
+        """Write the bilingual transcript to ``path``; returns the number of utterances."""
+        text = format_transcript(self._rows_data)
+        with open(path, "w", encoding="utf-8-sig", newline="\r\n") as f:
+            f.write(text)
+        return len(self._rows_data)
+
+    def _export_txt(self) -> None:
+        if not self._rows_data:
+            self.hint_lbl.configure(text="还没有可导出的台词", fg="#ffb454")
+            self.after(1600, self._safe_reset_hint)
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self, title="导出对话记录", defaultextension=".txt",
+            initialfile="JaL10n-dialogue.txt", filetypes=[("文本文件", "*.txt"), ("所有文件", "*.*")],
+        )
+        if not path:
+            return
+        try:
+            n = self.export_txt(path)
+        except Exception as exc:
+            self.hint_lbl.configure(text=f"导出失败：{exc}", fg="#ff6b6b")
+            self.after(2600, self._safe_reset_hint)
+            return
+        self.hint_lbl.configure(text=f"已导出 {n} 句到 {path}", fg="#57d68a")
+        self.after(2600, self._safe_reset_hint)
+
     def _safe_reset_hint(self) -> None:
         try:
-            self.hint_lbl.configure(text="双击一行复制译文 · Ctrl+Alt+H 显示/隐藏本窗口", fg=DIM)
+            self.hint_lbl.configure(text=self._default_hint, fg=DIM)
         except tk.TclError:
             pass
 

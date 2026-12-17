@@ -10,8 +10,8 @@
 
 > Pick a game → one click → the original dialogue text is replaced in place with Chinese and read aloud
 > in a per-character voice. Fully offline, zero API keys, click-through, never touches game files.
-> Current version **v0.3.0** ([changelog](CHANGELOG.md) · [releases](https://github.com/wangsheng1991/jal10n/releases) ·
-> [roadmap](ROADMAP.md) · [FAQ (zh)](docs/FAQ.md)).
+> Current version **v0.4.0** ([changelog](CHANGELOG.md) · [releases](https://github.com/wangsheng1991/jal10n/releases) ·
+> [roadmap](ROADMAP.md) · [FAQ (zh)](docs/FAQ.md) · [homepage](https://wangsheng1991.github.io/jal10n/)).
 
 ![JaL10n desktop launcher while running](docs/media/launcher.png)
 
@@ -39,19 +39,69 @@ game and a freeware RPG Maker MV game).
 - **Offline translation**: Argos Translate en→zh (CTranslate2) + glossary placeholder protection + cache;
   DeepSeek is an optional A/B only.
 - **In-place overlay**: topmost colour-key layered window, click-through, excluded from screen capture
-  (`WDA_EXCLUDEFROMCAPTURE`) so the live loop never OCRs its own output.
+  (`WDA_EXCLUDEFROMCAPTURE`) so the live loop never OCRs its own output; it **follows the game window** when
+  moved or resized and hides while the game is minimised.
 - **Voice-over**: speaker name line → `voices` rules (exact, then `*`) → Kokoro-82M streaming Chinese TTS → speaker.
-- **Global hotkeys** (work while the game is in the foreground, no admin rights): `Ctrl+Alt+G` start/stop,
+- **Global hotkeys** (work while the game is in the foreground, no admin rights): default `Ctrl+Alt+G` start/stop,
   `Ctrl+Alt+O` show/hide the overlay, `Ctrl+Alt+H` dialogue history, `Ctrl+Alt+R` re-translate the current line;
-  conflicts are reported in the launcher log and `--no-hotkeys` disables them.
+  rebindable in the launcher's settings window (saved to `~/.jal10n/config.json`); conflicts are reported in the
+  launcher log and `--no-hotkeys` disables them.
 - **Dialogue history window**: index, speaker, OCR source, Chinese translation, time-to-overlay, voice;
-  double-click a row to copy the translation.
+  double-click a row to copy the translation; export the whole transcript as a TXT file.
+- **One-click rule sync**: the launcher's "同步规则" button pulls the latest `rules/games/` from GitHub,
+  validates every rule and merges it into `~/.jal10n/rules/`.
+- **Model preflight**: on startup Kokoro TTS weights and the Argos en→zh package are checked; if anything is
+  missing an amber banner offers a one-click download (~440 MB).
 - **Rule validation**: JSON Schema (2020-12) + semantic checks (duplicate ids, kernel anti-cheat rejection,
   unverified example regions), run in CI. Regions may declare `exclude` dead zones (a HUD button or choice
   window that a game keeps drawing inside the dialogue box) and `ignore` regexes that drop non-dialogue OCR
   lines wherever they appear (e.g. `^Move$`).
 - Also included: Steam/Epic/GOG/standalone game scanner; clipboard / in-process text-hook fast path;
   faster-whisper intelligibility check (CER) for the generated speech; JSON session snapshots with per-stage timings.
+
+## New in v0.4: window-following overlay · custom hotkeys · rule sync · model preflight · single-file installer
+
+- **Overlay follows the game window**: moves with it (the screenshot below is the `--proof` capture after moving the
+  game window — the Chinese stays over the dialogue box), resizes and re-OCRs when the window is resized, hides
+  when it is minimised and re-attaches when restored.
+  ![overlay after moving the game window](docs/media/window_follow.png)
+- **Hotkey settings** (toolbar "快捷键设置"): rebind any of the four actions (clear an entry to retype it), restore defaults;
+  format and duplicate checks are shown inline in red, and saving re-registers the hotkeys immediately and writes
+  `~/.jal10n/config.json` (`GAMEL10N_HOME` relocates the folder):
+  ![hotkey settings window](docs/media/settings.png)
+  ```json
+  {
+    "version": 1,
+    "hotkeys": { "toggle": "Ctrl+Alt+G", "overlay": "Ctrl+Alt+O", "history": "Ctrl+Alt+H", "retranslate": "Ctrl+Alt+R" },
+    "overlay": { "max_font_px": 30, "padding_px": 12 }
+  }
+  ```
+  `overlay` keys are optional (valid ranges: `max_font_px` 10–72, `padding_px` 0–40); an explicit value overrides the
+  rule's style, anything omitted keeps the rule's value. A corrupt or invalid config falls back to defaults with a
+  warning in the launcher log.
+- **Rule sync** (toolbar "同步规则", or `python -m app.rules_sync`): downloads the rule files from the repository's
+  `rules/games/`, validates each with the schema and writes it to `~/.jal10n/rules/`; the log reports
+  added / updated / unchanged / skipped, and one bad rule never aborts the sync.
+  ![rule sync](docs/media/sync_rules.png)
+- **Model preflight**: checks Kokoro weights and the Argos en→zh package after startup; if missing, an amber banner
+  with a "下载缺失模型（约 440 MB）" button appears (also `python -m app.preflight`, exit code 0 = ready):
+  ![missing-model banner](docs/media/model_banner.png)
+- **History export**: the history window has a "导出对话（TXT）" button that writes a UTF-8 (BOM) transcript:
+  ```text
+  [1] Interviewer: Hello there!
+      → 你好！
+  ```
+- **Windows single-file installer**: `JaL10n-v0.4.0-Setup.exe` (~4.5 MB) embeds the source archive; the GUI picks
+  an install folder (default `%LOCALAPPDATA%\JaL10n`), extracts, creates desktop / Start-menu shortcuts and a
+  per-user uninstall entry, and can launch `setup_windows.cmd` for the first-time setup; `uninstall.cmd` removes
+  shortcuts, the uninstall entry and the install folder. Silent install: `Setup.exe /S /DIR=C:\path`.
+  **Note**: it is a bootstrapper — it does not bundle Python; the machine still needs 64-bit Python 3.10+ and Internet
+  access for the first-time setup.
+  ![installer](docs/media/installer.png)
+
+Exercised on the real Your Turn To Die window (default and custom hotkeys, move / resize / minimise-restore,
+history export, real rule sync, missing-model banner, installer silent + GUI install and uninstall); evidence:
+[docs/verification/2026-12-17_v04_window_follow_hotkeys_sync.md](docs/verification/2026-12-17_v04_window_follow_hotkeys_sync.md) (Chinese).
 
 ## New in v0.3: hotkeys · dialogue history · overlay toggle
 
@@ -149,16 +199,27 @@ One clean run (5 lines, starting from the line already on screen at the first fr
 
 ## Download & quick start (Windows 10/11 x64, Python 3.10+)
 
-**Download**: [Releases](https://github.com/wangsheng1991/jal10n/releases) ships `JaL10n-v<version>.zip` (source
-snapshot) plus `SHA256SUMS.txt`. There is **no .exe installer yet** (PyInstaller packaging is on the
-[roadmap](ROADMAP.md)); unzip and run the same two steps. Or `git clone https://github.com/wangsheng1991/jal10n.git`.
+**Download**: [Releases](https://github.com/wangsheng1991/jal10n/releases) ship three files:
+
+| File | What it is |
+|---|---|
+| `JaL10n-v0.4.0-Setup.exe` (~4.5 MB) | **Windows installer (recommended)**: pick a folder → install → desktop / Start-menu shortcuts + uninstall entry; tick "安装完成后立即运行首次设置" to run the dependency + model setup right away |
+| `JaL10n-v0.4.0.zip` (~4.5 MB) | Source snapshot (portable: unzip, run `setup_windows.cmd`, then `run_launcher.cmd`) |
+| `SHA256SUMS.txt` | SHA-256 of both files above |
+
+> The installer is a bootstrapper and **does not bundle Python**: the machine needs 64-bit Python 3.10+ and Internet
+> access for the first-time setup (dependencies + ~440 MB of models). After that, day-to-day use is fully offline.
+> Silent install: `JaL10n-v0.4.0-Setup.exe /S /DIR=C:\path\to\JaL10n`. Uninstall from Windows "Installed apps" or by
+> running `uninstall.cmd` in the install folder (removes shortcuts, uninstall entry and the folder itself).
+> Or `git clone https://github.com/wangsheng1991/jal10n.git`.
 
 ```bat
-:: 1) once, from the repository root:
+:: With the installer: double-click JaL10n-v0.4.0-Setup.exe and follow the dialog.
+:: Or from the source zip / git clone, two steps in the repository root:
 setup_windows.cmd
 ::    creates .venv, installs requirements.txt, downloads the offline models (Kokoro TTS + Argos en->zh, ~440 MB)
 
-:: 2) start the launcher:
+:: start the launcher (the shortcuts created by the installer run this too):
 run_launcher.cmd
 ```
 
@@ -184,6 +245,10 @@ Command line (debug / demo):
 .venv\Scripts\python.exe -m app.launcher --no-gpu --no-tts
 .venv\Scripts\python.exe -m app.launcher --no-hotkeys              # disable global hotkeys
 .venv\Scripts\python.exe -m app.launcher --open-history            # open the history window at startup
+.venv\Scripts\python.exe -m app.launcher --open-settings           # open the hotkey settings window at startup
+.venv\Scripts\python.exe -m app.launcher --sync-rules              # sync the rule library once at startup
+.venv\Scripts\python.exe -m app.rules_sync --dry-run               # show rule updates without writing files
+.venv\Scripts\python.exe -m app.preflight                          # offline model preflight (0 = ready, 1 = missing)
 .venv\Scripts\python.exe scripts\fetch_models.py --check
 ```
 
@@ -196,6 +261,7 @@ Command line (debug / demo):
 | Local rules created by the picker | `~/.jal10n/rules/*.json` | `GAMEL10N_HOME`, `GAMEL10N_RULES_DIR` |
 | Exported rule drafts | `~/.jal10n/submissions/` | `GAMEL10N_HOME` |
 | Translation cache | `~/.jal10n/mt_cache.json` | `GAMEL10N_HOME` |
+| User config (hotkeys, overlay tweaks) | `~/.jal10n/config.json` | `GAMEL10N_HOME` |
 
 **GPU acceleration**: `onnxruntime-gpu` needs CUDA 12 cuBLAS + cuDNN 9. Search order: `GAMEL10N_CUDA_LIB` →
 `~/.jal10n/cuda_lib/` → a CUDA build of torch installed in the environment → `%CUDA_PATH%\bin`.
@@ -247,9 +313,10 @@ below are taken from each project's README; check their docs for details.
 | Zero-key fully offline by default | ✅ OCR, MT and TTS all local | Offline engines exist, but you configure engines / models / APIs | Local (Ollama / LM Studio etc.) and online services | n/a |
 | In-place overlay, click-through | ✅ colour-key, excluded from capture | Embedded translation / floating windows | ✅ its main feature | ❌ |
 | Speaker → multi-voice TTS | ✅ name box/regex → `voices` rules → Kokoro Chinese TTS | Many TTS engines | Several TTS services + voice translation | ❌ |
-| Global hotkeys | ✅ `Ctrl+Alt+G/O/H/R` (fixed defaults) | Configurable | ✅ full hotkey table | n/a |
-| Dialogue history | ✅ history window (source/zh/latency/voice, double-click copy) | History / language-learning panel | ✅ ChatBox | ❌ |
-| Game profiles / rule manifest | ✅ JSON Schema + validator + CI, export-to-PR | Per-game config | ✅ Game profiles / multiple regions / exclude regions | Hook list |
+| Global hotkeys | ✅ default `Ctrl+Alt+G/O/H/R`, rebindable in the launcher | Configurable | ✅ full hotkey table | n/a |
+| Dialogue history | ✅ history window (source/zh/latency/voice, double-click copy, TXT export) | History / language-learning panel | ✅ ChatBox | ❌ |
+| Game profiles / rule manifest | ✅ JSON Schema + validator + CI, export-to-PR, one-click rule sync | Per-game config | ✅ Game profiles / multiple regions / exclude regions | Hook list |
+| Installer | ✅ `Setup.exe` (bootstrapper, needs local Python; a Python-bundled offline installer is not done yet) | available | available | available (CLI) |
 | In-memory game hooks | ❌ transport layer only (clipboard / in-process queue) | ✅ strong (incl. emulators) | ❌ (screen route) | ✅ strong |
 | Languages | ❌ en→zh only | ✅ many | ✅ many services | n/a |
 | Verified real games | 2 end-to-end | mature, large user base | mature, ships releases | mature |
@@ -262,18 +329,21 @@ setup, subtitle in place + Chinese voice", try JaL10n — knowing it is young an
 ## Repository layout
 
 ```
-app/                     engine + launcher (launcher.py, hotkeys.py, history.py, rules.py, region_picker.py,
-                         live.py, overlay.py, ocr_engine.py, layout.py, translate.py, tts.py, audio.py,
-                         library.py, hooks.py, asr.py, platform_win.py, pipeline.py, demo.py, live_demo.py)
+app/                     engine + launcher (launcher.py, hotkeys.py, config.py, settings.py, preflight.py,
+                         rules_sync.py, history.py, rules.py, region_picker.py, live.py, overlay.py, ocr_engine.py,
+                         layout.py, translate.py, tts.py, audio.py, library.py, hooks.py, asr.py, platform_win.py,
+                         pipeline.py, demo.py, live_demo.py)
 rules/games/             built-in game rules (learn-to-code-rpg.json, your-turn-to-die.json are the verified ones)
 manifest/                schema/v1.json, examples/, validate.py (schema + semantic checks)
 scripts/fetch_models.py  downloads Kokoro weights and installs the Argos en->zh package
 scripts/build_release.py builds dist/JaL10n-v<version>.zip + SHA256SUMS.txt (used by the Release workflow)
+scripts/build_installer.py + scripts/installer/Setup.cs  compiles dist/JaL10n-v<version>-Setup.exe with the
+                         system .NET Framework csc.exe and appends its SHA-256 to SHA256SUMS.txt
 setup_windows.cmd · run_launcher.cmd · run_demo.cmd
-docs/                    PROJECT_CHARTER.zh.md, TECH_STACK.md, FAQ.md, verification/, media/
-tests/                   72 unit tests (no GPU / no models needed)
-.github/                 CI (ruff + 72 tests + validate all rules), Release workflow (on v* tags), Dependabot,
-                         PR template, issue templates (bug / feature / game rule request)
+docs/                    PROJECT_CHARTER.zh.md, TECH_STACK.md, FAQ.md, index.html (GitHub Pages), verification/, media/
+tests/                   108 unit tests (no GPU / models / network needed)
+.github/                 CI (ruff + 108 tests + validate all rules), Release workflow (on v* tags: zip + Setup.exe),
+                         Dependabot, PR template, issue templates (bug / feature / game rule request)
 CHANGELOG.md · ROADMAP.md · SECURITY.md · CODE_OF_CONDUCT.md · CONTRIBUTING.md · pyproject.toml · .gitattributes
 LICENSE (MIT) · THIRD_PARTY_NOTICES.md
 ```
@@ -286,10 +356,16 @@ LICENSE (MIT) · THIRD_PARTY_NOTICES.md
   rules are still drafts. Ib (RPG Maker 2000, 640×480, 15 px pixel font) was measured but its OCR errors make
   the translation unusable, so its rule is not shipped; Beneath a Steel Sky (ScummVM) never reached a stable
   subtitled dialogue in testing, so no rule was written.
-- No .exe installer yet: Releases carry a source snapshot; requires Python 3.10+ and `setup_windows.cmd`.
-- Hotkeys are fixed defaults (`Ctrl+Alt+G/O/H/R`); custom bindings are on the roadmap. `--no-hotkeys` disables them.
+- The installer still needs Python on the machine: `JaL10n-v0.4.0-Setup.exe` is a bootstrapper (source files,
+  shortcuts, uninstall entry, optional first-time setup) and does **not** bundle a Python runtime, wheels or models;
+  a Python-bundled offline installer is on the [roadmap](ROADMAP.md).
+- Hotkeys are rebindable in the launcher (defaults `Ctrl+Alt+G/O/H/R`); a chord taken by another program is reported
+  in the log and must be changed there. `--no-hotkeys` disables them all.
 - The history window is topmost and can cover part of the game; hide it with `Ctrl+Alt+H` or drag it.
-- The overlay is pinned to the window position at session start; moving/resizing/minimising needs a restart.
+- Window following covers move / resize / minimise; dragging across monitors or switching game resolution / DPI may
+  still need a stop and restart.
+- Rule sync talks to `api.github.com` / `raw.githubusercontent.com` (uses the Windows proxy settings, no mirrors);
+  only `rules/games/` is synced, and a rule with the same slug as an official one is updated from upstream.
 - Speaker detection is rule-driven (name box + regex); games without a name box get one default voice.
 - Translation quality is Argos offline NMT (occasional dropped words); glossary helps with names, not grammar.
 - Audio transcription (ASR) capture side (WASAPI loopback + VAD) is not implemented; hooks only reach the

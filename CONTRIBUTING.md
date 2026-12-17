@@ -34,8 +34,15 @@
 ```bash
 python -m pip install -r requirements-dev.txt     # 单元测试 + lint 只需要这些
 python -m ruff check .                            # lint（pyproject.toml：E9/F/W6 正确性规则）
-python -m unittest discover -s tests -t . -v      # 72 项，全绿才能提 PR
+python -m unittest discover -s tests -t . -v      # 108 项，全绿才能提 PR
 ```
+
+- 发版打包（需要 Windows + .NET Framework 4.x 自带的 `csc.exe`）：
+  ```bash
+  python scripts/build_release.py       # dist/JaL10n-v<版本>.zip + SHA256SUMS.txt
+  python scripts/build_installer.py     # 再加 dist/JaL10n-v<版本>-Setup.exe（--rebuild-zip 同时重打 zip）
+  ```
+  安装程序源码在 `scripts/installer/Setup.cs`，只能用 C# 5 语法（`csc` 不支持新语法），文件内是 UTF-8 中文。
 
 - 引擎改动请保持"默认全离线、零 API Key"；云端模型只能作为可选 A/B。
 - 新行为请补单元测试（不需要 GPU/模型，也不要注册真实全局快捷键），并更新 `README.md` / `docs/TECH_STACK.md` 中受影响的数字。

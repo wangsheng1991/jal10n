@@ -147,6 +147,68 @@ TTS 首字预算（Phase 2 目标 ≤0.5 s）：分句送 TTS，按 20–30 ms �
 - **验证方法的一个坑**：`PrintWindow(PW_RENDERFULLCONTENT)` 对带 `-transparentcolor` 的分层覆盖窗只返回单色，
   所以覆盖层显隐是借启动器 `--proof`（临时放开 `WDA_EXCLUDEFROMCAPTURE` 120 ms）截图对照验证的。
 
+### v0.4 实测（2026-12-17：跟随窗口 / 自定义快捷键 / 规则同步 / 模型自检 / 安装程序）
+
+- **窗口几何跟踪**：没有可用的「窗口移动 / 缩放」事件，`LiveSession._run` 每轮轮询（80 ms）直接读
+  `client_rect(hwnd)`（内部 `IsIconic` + `GetClientRect` + `ClientToScreen`）；与上一轮矩形相同则零开销，
+  变化才 `geometry_events += 1` 并 `ui_queue.put(("geometry", crect))`。变大 / 变小（宽或高变化）时 `_run` 返回 `True`
+  让外层重置识别状态（帧签名、稳定确认、`_last_key`、`_text_roi=None`），下一轮按新尺寸重新截屏、OCR；
+  只移动时覆盖层 `set_rect` 直接重绘缓存（`_last_items`），不重新识别。窗口最小化（`client_rect` 抛 `RuntimeError`）
+  只发一次 `("geometry_min", True)` 并空转，恢复后发 `False` 并重置状态；覆盖窗 `withdraw()` / `deiconify()` +
+  重设 `overrideredirect` 几何 + `_click_through()`；`render()` 在 `minimized` 时仅缓存不绘制。
+- **实测数字**（Your Turn To Die，真窗口）：窗口从 (320,150) 移动 (+140,+110) → 覆盖层矩形与游戏客户区
+  **delta 0**（`v04_proof_moved.png` 中文仍原位）；最小化后可见分层覆盖窗 0 个，恢复后 1 个；
+  缩放 1084×781 → 816×624 → 1184×811（`MoveWindow`）→ 覆盖层同步为 816×624 与 1184×811，
+  `geometry_events 2`，三次 `--proof` 截图的像素尺寸与客户区逐一相等；会话统计 `polls 186 · changed 10 · ocr_runs 3`。
+- **配置与快捷键**：`app/config.py` 的 `sanitize_config` 是纯函数（单测覆盖）：四个动作逐个 `parse_hotkey`→
+  `format_hotkey`，非法 / 重复回退 `DEFAULT_HOTKEYS[action]` 并给中文告警；`overlay` 只保留
+  `max_font_px` 10..72、`padding_px` 0..40；写入用 `write_bytes`（LF、原子 `.tmp` 替换），
+  测试断言文件里无 `\r\n`。`merged_overlay_style(game_style, user_cfg)` 先复制规则样式，只覆盖用户显式写出的键。
+  `SettingsWindow` 的 `validate_entries` 也是纯函数；真实 Tk 冒烟：非法 `xyz` → 红字报错、窗口不关、不回调；
+  重复 → 报错；`alt + ctrl + t` → 规范化为 `Ctrl+Alt+T` 并保存。实机自定义 `Ctrl+Alt+F9/F10/F11/F12` 后
+  默认键 `Ctrl+Alt+G` 失效、四个新键逐一生效（含 F11 开 / 关历史、F12 重译缓存命中、F9 停止立即写会话快照）；
+  单独测 `HotkeyManager` 连续 5 次自定义组合全部送达。
+- **规则同步**：`app/rules_sync.py` 只用标准库 `urllib`（`default_fetch` 可注入，单测用 FakeFetch）。
+  `GET api.github.com/repos/wangsheng1991/jal10n/contents/rules/games?ref=main` → 取 `.json` 项 →
+  逐个下载 raw → 要求恰好 1 个 game、`id` 符合 `^[a-z0-9][a-z0-9._-]{0,63}:[a-z0-9][a-z0-9._-]{0,63}$`、
+  过 `validate_game_doc` → 写 `~/.jal10n/rules/<冒号后>.json`（带 `$schema`、`schema_version: 1`）；
+  单条失败只计入 `skipped` 并记录原因，列表拉取失败 / 空列表抛 `SyncError`。真实网络：
+  首次 `新增 2`，再跑 `未变 2`；启动器 `--sync-rules` 在全新 `GAMEL10N_HOME` 下写入两份规则、日志与状态栏同步更新。
+- **模型自检**：`app/preflight.py` 检查 `~/.jal10n/models/kokoro/` 下 `kokoro-v1.0.onnx`（300 MB）与
+  `voices-v1.0.bin`（20 MB）是否存在，以及 `argostranslate` 里是否装了 en→zh 包（首次 `import argostranslate`
+  约 3.5 s，所以在启动器里放后台线程 + `after(250)`，不在 Tk 主线程里调）。缺失 → 窗口底部 `side="bottom"`
+  提示条（实测 y=677 h=50）+ 琥珀色按钮，点按钮在新控制台窗口起 `scripts/fetch_models.py` 并等待结束后复检。
+  用 `GAMEL10N_KOKORO_DIR` 指向不存在目录验证了提示条与日志；恢复后日志「离线模型自检通过」。
+- **对话历史导出**：`format_transcript(utts)` 纯函数（`[i] Speaker: src` + 4 空格缩进 `→ zh`，块间空行，末尾换行）；
+  真实 Tk 写入 104 字节：UTF-8 BOM + CRLF，记事本直接打开不乱码。
+- **安装程序**：`scripts/installer/Setup.cs`（WinForms，**C# 5 语法**）+ `scripts/build_installer.py`，
+  编译命令：`csc /nologo /noconfig /target:winexe /optimize+ /codepage:65001 /out:…Setup.exe
+  /resource:…zip,JaL10nPayload.zip /r:System.dll System.Core.dll System.Drawing.dll System.Windows.Forms.dll
+  System.IO.Compression.dll System.IO.Compression.FileSystem.dll Setup.cs`；版本号用 `@@VERSION@@` 文本替换，
+  编译后把 exe 的 SHA-256 追加并去重进 `SHA256SUMS.txt`。C# 侧：`Assembly.GetManifestResourceStream` 读内嵌 zip，
+  `ZipArchive` 逐项解压并剥掉顶层目录、拒绝 `..` / 空段；`BackgroundWorker` 报进度；快捷方式通过反射
+  `WScript.Shell.CreateShortcut`（`TargetPath = <dir>\run_launcher.cmd`）；卸载项写
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\JaL10n`；静默模式 `/S [/DIR=…]` 只解压并写 `uninstall.cmd`
+  （错误写 `%TEMP%\JaL10n-setup-error.txt`，退出码 1）。
+  **端到端实测**（`v04_installer_test.py`，ctypes `SendMessage` 跨进程驱动 WinForms 控件）：静默安装约 0.2 s，
+  解压 100 个文件 = zip 内 99 个（逐文件 SHA-256 与 zip 完全一致）+ 生成的 `uninstall.cmd`；GUI 安装（`WM_SETTEXT`
+  改目录、`BM_CLICK` 取消勾选首次设置、`BM_CLICK` 开始安装 → 完成）后文件齐全、桌面与开始菜单 `.lnk` 存在、
+  注册表 4 个值正确；`uninstall.cmd` 退出 0，约 2 s 后安装目录与 `%TEMP%\JaL10n-uninstall.cmd` 都消失、
+  两个快捷方式与注册表项全部清除。
+- **验证方法上的坑**：
+  - 安装程序图形界面是 WinForms：`GetWindowText` 跨进程读不到控件文字，要用 `SendMessageW(WM_GETTEXT)`；
+    `BM_GETCHECK` 对 WinForms CheckBox 恒为 0（不可靠），改看截图确认勾选状态；`WM_SETTEXT` 的字符串缓冲区
+    必须先 `create_unicode_buffer` 保活再传地址（临时 `c_wchar_p` 会被回收成乱码）。
+  - 卸载脚本初版用 `start "" /min cmd /c "… rmdir /s /q \"%DIR%\""`：cmd 不认 `\"` 转义，引号解析坏导致目录没删；
+    改写成 `%TEMP%` 临时批处理。`start "" xxx.cmd` 会以 `cmd /K` 打开（窗口不关且继承父管道句柄，调用方会一直等），
+    必须 `start "" /min cmd /c "%HELPER%"`。
+  - 驱动脚本在实时会话中途对「对话历史」窗口做 `PrintWindow`，会让之后的热键动作看起来「没生效」；
+    不在会话中截那个窗口重跑，四个热键全部正常——这是驱动脚本的假象，不是产品问题。
+  - 无头 Chrome 在 Windows 上会把窗口最小宽度钳到 500 px，验证 390 px 移动端布局要用 390 px 宽的 iframe 包一层，
+    并加 `--virtual-time-budget` 等入场动画结束。
+- **启动器状态栏裁切**：日志框 `tk.Text` 默认 `height=24` 让窗口 requested height 达 848 > 固定 760，
+  `pack` 在后的状态栏被裁掉；改 `height=12`，状态栏 / 模型提示条用 `side="bottom"` 先于主体 `pack`。
+
 ## 3. 覆盖渲染的技术取舍
 
 - **窗口必须是无边框窗口化**：独占全屏由 DWM bypass 接管，分层窗不可见。产品在启动时检测 `display_mode`，非 borderless 时给出一次性提示（manifest `capture.display_mode` 记录已验证的模式）。

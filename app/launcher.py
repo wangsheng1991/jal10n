@@ -15,6 +15,7 @@ import argparse
 import json
 import queue
 import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -22,12 +23,16 @@ import tkinter.messagebox as messagebox
 from pathlib import Path
 
 from .audio import AudioPlayer
+from .config import load_config, merged_overlay_style, save_config
 from .history import HistoryWindow
 from .hotkeys import DEFAULT_HOTKEYS, HotkeyManager
 from .library import InstalledGame, scan_all
 from .live import LiveSession
 from .ocr_engine import OcrEngine
 from .overlay import Overlay
+from .preflight import DOWNLOAD_SIZE, check_models
+from .rules_sync import sync_rules
+from .settings import SettingsWindow
 from .platform_win import (
     WindowInfo,
     client_rect,
@@ -96,6 +101,11 @@ class Launcher(tk.Tk):
         self._history_utts: list[dict] = []
         self._keys: HotkeyManager | None = None
         self._hotkeys_enabled = not getattr(args, "no_hotkeys", False)
+        self.cfg, self._cfg_warnings = load_config()
+        self._settings_win: SettingsWindow | None = None
+        self._model_row: tk.Frame | None = None
+        self._model_lbl: tk.Label | None = None
+        self._models_ready: bool | None = None
 
         # cached heavy engines
         self._ocr: dict[bool, OcrEngine] = {}
@@ -110,11 +120,18 @@ class Launcher(tk.Tk):
 
         self._build_ui()
         self._reload_rules()
+        for w in self._cfg_warnings:
+            self._log(f"配置告警：{w}", "warn")
         self.after(40, self._drain_events)
         if self._hotkeys_enabled:
             self._start_hotkeys()
         if getattr(args, "open_history", False):
             self.after(400, self._ensure_history)
+        if getattr(args, "open_settings", False):
+            self.after(400, self._open_settings)
+        if getattr(args, "sync_rules", False):
+            self.after(300, self._sync_rules_clicked)
+        self.after(250, self._check_models_async)
 
         if args.target_title:
             self.manual_target = find_game_window(titles=[args.target_title])
@@ -222,6 +239,10 @@ class Launcher(tk.Tk):
         self.export_btn.pack(side="left", padx=(8, 0))
         self.history_btn = self._button(tools, "对话历史", self._toggle_history, bg=CARD, fg=FG, small=True)
         self.history_btn.pack(side="left", padx=(8, 0))
+        self.sync_btn = self._button(tools, "同步规则", self._sync_rules_clicked, bg=CARD, fg=FG, small=True)
+        self.sync_btn.pack(side="left", padx=(8, 0))
+        self.settings_btn = self._button(tools, "快捷键设置", self._open_settings, bg=CARD, fg=FG, small=True)
+        self.settings_btn.pack(side="left", padx=(8, 0))
 
         opts = tk.Frame(right, bg=BG)
         opts.pack(fill="x", pady=(0, 4))
@@ -232,24 +253,20 @@ class Launcher(tk.Tk):
             )
             cb.pack(side="left", padx=(0, 16))
 
-        if self._hotkeys_enabled:
-            hint = (
-                f"全局快捷键  {DEFAULT_HOTKEYS['toggle']} 开始/停止 · {DEFAULT_HOTKEYS['overlay']} 显隐覆盖层 · "
-                f"{DEFAULT_HOTKEYS['history']} 对话历史 · {DEFAULT_HOTKEYS['retranslate']} 重译当前句"
-            )
-        else:
-            hint = "全局快捷键已关闭（--no-hotkeys）· 可用界面上的按钮开始/停止、打开对话历史"
-        tk.Label(right, text=hint, font=(FONT, 8), fg=DIM, bg=BG, anchor="w").pack(fill="x", pady=(0, 10))
+        self.hotkey_lbl = tk.Label(right, text="", font=(FONT, 8), fg=DIM, bg=BG, anchor="w")
+        self.hotkey_lbl.pack(fill="x", pady=(0, 6))
+        self._update_hotkey_hint()
 
         # log
         log_frame = tk.Frame(right, bg=PANEL, highlightbackground=BORDER, highlightthickness=1)
         log_frame.pack(fill="both", expand=True)
+        self.log_frame = log_frame
         tk.Label(log_frame, text="运行日志", font=(FONT, 9, "bold"), fg=MUTED, bg=PANEL, anchor="w").pack(
             fill="x", padx=12, pady=(8, 2)
         )
         self.log_text = tk.Text(
             log_frame, bg=PANEL, fg=FG, font=("Consolas", 9), relief="flat", bd=0, wrap="word",
-            state="disabled", padx=12, pady=4, insertbackground=FG,
+            state="disabled", padx=12, pady=4, insertbackground=FG, height=12,
         )
         self.log_text.pack(fill="both", expand=True, padx=2, pady=(0, 8))
         self.log_text.tag_configure("muted", foreground=MUTED)
@@ -257,9 +274,9 @@ class Launcher(tk.Tk):
         self.log_text.tag_configure("warn", foreground=WARN)
         self.log_text.tag_configure("accent", foreground=ACCENT)
 
-        # status line
+        # status line — packed before `body` so the expanding body can never clip it
         status = tk.Frame(self, bg=PANEL, height=30)
-        status.pack(fill="x", side="bottom")
+        status.pack(fill="x", side="bottom", before=body)
         self.status_lbl = tk.Label(status, text="就绪", font=(FONT, 9), fg=MUTED, bg=PANEL, anchor="w")
         self.status_lbl.pack(side="left", padx=18, pady=5)
         self.stats_lbl = tk.Label(status, text="", font=(FONT, 9), fg=DIM, bg=PANEL, anchor="e")
@@ -292,9 +309,26 @@ class Launcher(tk.Tk):
         self.status_lbl.configure(text=text, fg=color)
 
     # ------------------------------------------------------------------ hotkeys / history
+    def _hotkeys(self) -> dict[str, str]:
+        return self.cfg.get("hotkeys") or dict(DEFAULT_HOTKEYS)
+
+    def _update_hotkey_hint(self) -> None:
+        if self._hotkeys_enabled:
+            hk = self._hotkeys()
+            hint = (
+                f"全局快捷键  {hk['toggle']} 开始/停止 · {hk['overlay']} 显隐覆盖层 · "
+                f"{hk['history']} 对话历史 · {hk['retranslate']} 重译当前句"
+            )
+        else:
+            hint = "全局快捷键已关闭（--no-hotkeys）· 可用界面上的按钮开始/停止、打开对话历史"
+        try:
+            self.hotkey_lbl.configure(text=hint)
+        except tk.TclError:
+            pass
+
     def _start_hotkeys(self) -> None:
         try:
-            mgr = HotkeyManager(DEFAULT_HOTKEYS, on_action=lambda action: self._ui_queue.put(("hotkey", action)))
+            mgr = HotkeyManager(self._hotkeys(), on_action=lambda action: self._ui_queue.put(("hotkey", action)))
             mgr.start()
             self._keys = mgr
         except Exception as exc:
@@ -306,6 +340,165 @@ class Launcher(tk.Tk):
         if mgr.registered:
             active = " · ".join(mgr.registered.values())
             self._log(f"全局快捷键已就绪：{active}", "muted")
+
+    def _restart_hotkeys(self) -> None:
+        if self._keys is not None:
+            try:
+                self._keys.stop()
+            except Exception:
+                pass
+            self._keys = None
+        if self._hotkeys_enabled:
+            self._start_hotkeys()
+
+    def _open_settings(self) -> None:
+        if self._settings_win is not None:
+            try:
+                self._settings_win.lift()
+                self._settings_win.focus_set()
+                return
+            except tk.TclError:
+                self._settings_win = None
+        try:
+            win = SettingsWindow(self, self._hotkeys(), on_save=self._apply_hotkeys)
+            self._settings_win = win
+
+            def _closed(_ev=None):
+                if _ev is None or _ev.widget is win:
+                    self._settings_win = None
+
+            win.bind("<Destroy>", _closed, add="+")
+        except Exception as exc:
+            self._log(f"打开快捷键设置失败：{exc}", "warn")
+
+    def _apply_hotkeys(self, new_hotkeys: dict[str, str]) -> None:
+        self.cfg["hotkeys"] = dict(new_hotkeys)
+        save_config(self.cfg)
+        self._update_hotkey_hint()
+        if self._history is not None:
+            try:
+                self._history.set_hotkey_hint(self._hotkeys()["history"])
+            except Exception:
+                pass
+        active = " · ".join(f"{k}={v}" for k, v in self._hotkeys().items())
+        self._log(f"快捷键已保存：{active}", "accent")
+        self._restart_hotkeys()
+
+    # ------------------------------------------------------------------ rules sync / models
+    def _sync_rules_clicked(self) -> None:
+        if self.running or self.busy:
+            self._log("请先停止当前会话再同步规则。", "muted")
+            return
+        try:
+            self.sync_btn.configure(state="disabled", text="同步中…")
+        except tk.TclError:
+            pass
+        self._set_status("正在从 GitHub 同步规则库…", ACCENT)
+
+        def worker() -> None:
+            try:
+                res = sync_rules(home=home_dir(), repo_root=REPO_ROOT)
+                self._ui_queue.put(("rules_sync_done", res))
+            except Exception as exc:
+                self._ui_queue.put(("rules_sync_fail", str(exc)))
+
+        threading.Thread(target=worker, daemon=True, name="rules-sync").start()
+
+    def _reset_sync_btn(self) -> None:
+        try:
+            self.sync_btn.configure(state="normal" if not self.running else "disabled", text="同步规则")
+        except tk.TclError:
+            pass
+
+    def _on_rules_synced(self, res) -> None:
+        self._reset_sync_btn()
+        self._log(f"规则同步完成：{res.summary()}", "accent")
+        for gid in res.added:
+            self._log(f"  新增规则：{gid}", "good")
+        for gid in res.updated:
+            self._log(f"  更新规则：{gid}", "good")
+        for name, reason in res.skipped:
+            self._log(f"  跳过 {name}：{reason}", "warn")
+        self._set_status("规则库已同步", GOOD)
+        if res.added or res.updated:
+            self._reload_rules()
+
+    def _check_models_async(self) -> None:
+        def worker() -> None:
+            try:
+                st = check_models()
+                self._ui_queue.put(("models_check", (st.as_dict(), "")))
+            except Exception as exc:
+                self._ui_queue.put(("models_check", (None, str(exc))))
+
+        threading.Thread(target=worker, daemon=True, name="model-check").start()
+
+    def _on_models_checked(self, status: dict | None, err: str) -> None:
+        if err or status is None:
+            self._log(f"模型自检失败（不影响已有模型的使用）：{err}", "muted")
+            return
+        self._models_ready = bool(status.get("ready"))
+        if status.get("ready"):
+            self._log("离线模型自检通过：Kokoro 中文配音、Argos 翻译 en→zh 已就绪。", "muted")
+            if self._model_row is not None:
+                try:
+                    self._model_row.pack_forget()
+                except tk.TclError:
+                    pass
+            return
+        lines = []
+        if not status.get("kokoro_ok"):
+            miss = ", ".join(status.get("kokoro_missing") or []) or "文件不完整"
+            lines.append(f"缺少 Kokoro 模型文件：{miss}（{status.get('kokoro_dir')}）")
+        if not status.get("argos_ok"):
+            lines.append(f"缺少 Argos 翻译 en→zh：{status.get('argos_detail')}")
+        for line in lines:
+            self._log(line, "warn")
+        self._show_model_banner("首次使用需要下载离线模型：" + "；".join(lines))
+
+    def _show_model_banner(self, text: str) -> None:
+        try:
+            if self._model_row is None:
+                row = tk.Frame(self, bg="#3a2a12", highlightbackground="#7a5620", highlightthickness=1)
+                self._model_lbl = tk.Label(
+                    row, text=text, font=(FONT, 9), fg="#ffd9a0", bg="#3a2a12", anchor="w",
+                    justify="left", wraplength=820,
+                )
+                self._model_lbl.pack(side="left", fill="x", expand=True, padx=14, pady=8)
+                tk.Button(
+                    row, text=f"下载缺失模型（{DOWNLOAD_SIZE}）", command=self._download_models,
+                    font=(FONT, 9, "bold"), fg="#04101e", bg="#ffb454", activebackground="#ffc875",
+                    activeforeground="#04101e", relief="flat", bd=0, padx=12, pady=6, cursor="hand2",
+                ).pack(side="right", padx=10, pady=6)
+                row.pack(fill="x", side="bottom")
+                self._model_row = row
+            else:
+                self._model_lbl.configure(text=text)
+                self._model_row.pack(fill="x", side="bottom")
+        except tk.TclError:
+            pass
+
+    def _download_models(self) -> None:
+        exe = Path(sys.executable)
+        if exe.name.lower() == "pythonw.exe":
+            cand = exe.with_name("python.exe")
+            if cand.exists():
+                exe = cand
+        script = REPO_ROOT / "scripts" / "fetch_models.py"
+        flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+        try:
+            proc = subprocess.Popen([str(exe), str(script)], cwd=str(REPO_ROOT), creationflags=flags)
+        except Exception as exc:
+            self._log(f"启动模型下载失败：{exc}", "warn")
+            return
+        self._log(f"已打开模型下载窗口（{DOWNLOAD_SIZE}，完成后自动重新自检）…", "accent")
+        self._set_status("正在下载离线模型…", ACCENT)
+
+        def wait() -> None:
+            proc.wait()
+            self._ui_queue.put(("models_recheck", None))
+
+        threading.Thread(target=wait, daemon=True, name="model-download-wait").start()
 
     def _on_hotkey(self, action: str) -> None:
         if action == "toggle":
@@ -333,7 +526,7 @@ class Launcher(tk.Tk):
         hidden = self.overlay.toggle_hidden()
         if hidden:
             self._log("覆盖层已隐藏（游戏原文可见），再按一次恢复。", "accent")
-            self._set_status(f"覆盖层已隐藏 · {DEFAULT_HOTKEYS['overlay']} 恢复", WARN)
+            self._set_status(f"覆盖层已隐藏 · {self._hotkeys()['overlay']} 恢复", WARN)
             self.card_status.configure(text="运行中 · 覆盖层已隐藏", fg=WARN)
         else:
             self._log("覆盖层已恢复显示。", "accent")
@@ -350,7 +543,7 @@ class Launcher(tk.Tk):
             except tk.TclError:
                 self._history = None
         try:
-            win = HistoryWindow(self, on_close=self._on_history_closed)
+            win = HistoryWindow(self, on_close=self._on_history_closed, hotkey_hint=self._hotkeys()["history"])
             win.set_rows(self._history_utts)
             self._history = win
             return win
@@ -821,7 +1014,7 @@ class Launcher(tk.Tk):
                 ui_queue=ui_q,
                 tts=tts,
                 player=player,
-                overlay_style=game.get("overlay"),
+                overlay_style=merged_overlay_style(game.get("overlay"), self.cfg),
             )
             self._seen_utt = 0
             self.session.start(target.hwnd)
@@ -837,7 +1030,7 @@ class Launcher(tk.Tk):
         )
         self.start_btn.configure(state="disabled", text="●  运行中")
         self.stop_btn.configure(state="normal")
-        for b in (self.pick_d_btn, self.pick_s_btn, self.launch_btn):
+        for b in (self.pick_d_btn, self.pick_s_btn, self.launch_btn, self.sync_btn):
             b.configure(state="disabled")
         self._set_status(
             f"运行中 · 说话人台词一出现就原位覆盖并朗读（{time.strftime('%H:%M:%S')}）", GOOD
@@ -851,8 +1044,13 @@ class Launcher(tk.Tk):
             self._log(f"声卡不可用，已降级静音：{info['audio_error']}", "warn")
         self.card_status.configure(text="运行中", fg=GOOD)
         self._schedule_tick()
-        if getattr(self.args, "proof", None):
-            self.after(int(float(self.args.proof_at) * 1000), self._take_proof, target)
+        proofs = list(getattr(self.args, "proof", None) or [])
+        if proofs:
+            times = list(getattr(self.args, "proof_at", None) or [5.0])
+            if len(times) == 1 and len(proofs) > 1:
+                times = times * len(proofs)
+            for path, at in zip(proofs, times):
+                self.after(int(float(at) * 1000), self._take_proof, target, path)
         if not getattr(self.args, "no_minimize", False):
             # one-click means the launcher gets out of the way: send it behind
             # the game window (never withdraw/iconify the master — Tk hides its
@@ -867,7 +1065,7 @@ class Launcher(tk.Tk):
         except Exception:
             pass
 
-    def _take_proof(self, target: WindowInfo) -> None:
+    def _take_proof(self, target: WindowInfo, path=None) -> None:
         """Proof screenshot: the overlay normally hides itself from every screen
         capture (so the live loop never OCRs its own Chinese); briefly lift that
         for the screenshot, exactly as app.demo does."""
@@ -876,16 +1074,20 @@ class Launcher(tk.Tk):
         try:
             from .platform_win import grab
 
-            restore_window(target.hwnd)
-            self.update()
-            time.sleep(0.15)
+            if path is None:
+                proofs = getattr(self.args, "proof", None) or []
+                path = proofs[0] if proofs else "proof.png"
+            if not getattr(self.args, "no_restore_proof", False):
+                restore_window(target.hwnd)
+                self.update()
+                time.sleep(0.15)
             crect = client_rect(target.hwnd)
             self.overlay.capture_visible(True)
             self.update()
             time.sleep(0.12)
             img = grab(crect)
             self.overlay.capture_visible(False)
-            path = Path(self.args.proof)
+            path = Path(path)
             path.parent.mkdir(parents=True, exist_ok=True)
             img.save(path)
             self._log(f"验证截图已保存：{path}", "accent")
@@ -902,8 +1104,9 @@ class Launcher(tk.Tk):
             self._player = None
         self.start_btn.configure(state="normal", text="▶  一键开启汉化 + 配音")
         self.stop_btn.configure(state="disabled")
-        for b in (self.pick_d_btn, self.pick_s_btn, self.launch_btn):
+        for b in (self.pick_d_btn, self.pick_s_btn, self.launch_btn, self.sync_btn):
             b.configure(state="normal")
+        self._reset_sync_btn()
         self._set_status(message, DANGER)
         self._log(message, "warn")
         messagebox.showerror("无法开启", message, parent=self)
@@ -950,8 +1153,9 @@ class Launcher(tk.Tk):
             self._tick_job = None
         self.start_btn.configure(state="normal", text="▶  一键开启汉化 + 配音")
         self.stop_btn.configure(state="disabled")
-        for b in (self.pick_d_btn, self.pick_s_btn, self.launch_btn):
+        for b in (self.pick_d_btn, self.pick_s_btn, self.launch_btn, self.sync_btn):
             b.configure(state="normal")
+        self._reset_sync_btn()
         self.card_status.configure(text="待机", fg=FG)
         self._set_status("已停止，已还原（游戏文件未被修改）", MUTED)
         self._log("会话已停止，覆盖层已清除，游戏原文件未被修改。", "muted")
@@ -976,6 +1180,27 @@ class Launcher(tk.Tk):
                     self._fail_start(f"引擎加载失败：{payload}")
                 elif kind == "hotkey":
                     self._on_hotkey(str(payload))
+                elif kind == "geometry":
+                    if self.overlay is not None:
+                        self.overlay.set_rect(payload)
+                elif kind == "geometry_min":
+                    if self.overlay is not None:
+                        self.overlay.set_minimized(bool(payload))
+                        if payload:
+                            self._log("游戏窗口已最小化，覆盖层已自动隐藏。", "muted")
+                        else:
+                            self._log("游戏窗口已恢复，覆盖层重新贴合窗口。", "muted")
+                elif kind == "rules_sync_done":
+                    self._on_rules_synced(payload)
+                elif kind == "rules_sync_fail":
+                    self._reset_sync_btn()
+                    self._log(f"规则同步失败（已保留现有规则，离线也可正常使用）：{payload}", "warn")
+                    self._set_status("规则同步失败：无法连接 GitHub", WARN)
+                elif kind == "models_check":
+                    status, err = payload
+                    self._on_models_checked(status, err)
+                elif kind == "models_recheck":
+                    self._check_models_async()
         except queue.Empty:
             pass
         except Exception as exc:
@@ -1063,12 +1288,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--auto-start", action="store_true", help="demo/smoke: click start automatically")
     ap.add_argument("--topmost", action="store_true", help="keep the launcher above other windows")
     ap.add_argument("--no-minimize", action="store_true", help="keep the launcher visible after starting")
-    ap.add_argument("--proof", default=None, help="smoke/demo: save a game-window screenshot with the overlay visible")
-    ap.add_argument("--proof-at", type=float, default=5.0, help="seconds after session start to take --proof")
+    ap.add_argument(
+        "--proof", action="append", default=None,
+        help="smoke/demo: save a game-window screenshot with the overlay visible (repeatable with --proof-at)",
+    )
+    ap.add_argument(
+        "--proof-at", action="append", type=float, default=None,
+        help="seconds after session start to take each --proof (one value applies to all; default 5.0)",
+    )
+    ap.add_argument("--no-restore-proof", action="store_true", help="verification: do not restore/un-minimize the game for --proof")
     ap.add_argument("--session-json", default=None, help="write the session snapshot JSON on stop (smoke/measurement)")
     ap.add_argument("--quit-after", type=float, default=None, help="close after N seconds (smoke)")
     ap.add_argument("--no-hotkeys", action="store_true", help="disable global hotkeys (tests / automation)")
     ap.add_argument("--open-history", action="store_true", help="open the dialogue history window at startup")
+    ap.add_argument("--open-settings", action="store_true", help="open the hotkey settings window at startup")
+    ap.add_argument("--sync-rules", action="store_true", help="sync the community rule library from GitHub on startup")
     args = ap.parse_args(argv)
     app = Launcher(args)
     app.protocol("WM_DELETE_WINDOW", app._on_close)

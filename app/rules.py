@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CLIENT_VERSION = "0.2.0"
+CLIENT_VERSION = "0.4.0"
 DEFAULT_VOICE = "zh_male_calm_01"
 DEFAULT_SPEAKER_PATTERNS = [r"^(?P<speaker>[A-Z][\w' .-]{1,24})$"]
 

@@ -167,6 +167,7 @@ class _FakeOverlay(Overlay):
 
     def __init__(self) -> None:
         self.hidden = False
+        self.minimized = False
         self._last_items = []
         self.canvas = _FakeCanvas()
         self.draws = []

@@ -24,10 +24,29 @@ jobs:
         run: python -m unittest discover -s tests -t . -v
       - name: Build source archive
         run: python scripts/build_release.py
+      - name: Build Windows installer
+        run: python scripts/build_installer.py
+      - name: Smoke-test the installer (silent install + uninstall)
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "jal10n-install-smoke"
+          $exe = Get-ChildItem dist\*-Setup.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "/S", "/DIR=$target" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exited with $($p.ExitCode)" }
+          foreach ($f in @("app\launcher.py", "setup_windows.cmd", "run_launcher.cmd", "uninstall.cmd")) {
+            if (-not (Test-Path (Join-Path $target $f))) { throw "missing $f after install" }
+          }
+          & cmd /c "`"$target\uninstall.cmd`""
+          $ok = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Milliseconds 500
+            if (-not (Test-Path $target)) { $ok = $true; break }
+          }
+          if (-not $ok) { throw "uninstall did not remove $target" }
       - name: Create GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*-Setup.exe dist/SHA256SUMS.txt \
             --title "JaL10n $GITHUB_REF_NAME" --generate-notes --verify-tag

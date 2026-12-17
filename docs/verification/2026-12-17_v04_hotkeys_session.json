@@ -1,0 +1,75 @@
+{
+  "stats": {
+    "polls": 303,
+    "changed": 4,
+    "ocr_runs": 2,
+    "same_text_skips": 0,
+    "tts_jobs": 2,
+    "ignored_lines": 0,
+    "geometry_events": 0
+  },
+  "utterances": [
+    {
+      "index": 1,
+      "speaker": "???",
+      "source": "Just a random question, but t you know 1 what a majority vote is?\"",
+      "zh": "随便问个问题,但你知道一个多数决是什么吗?\"",
+      "timings_ms": {
+        "ocr": 290.2,
+        "translate": 122.6,
+        "layout": 17.6,
+        "overlay_submitted": 563.8,
+        "tts_first_chunk": 377.7,
+        "first_audio_submit": 941.6,
+        "tts_total": 377.7
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    },
+    {
+      "index": 2,
+      "speaker": "???",
+      "source": "Just a random question, but t you know 1 what a majority vote is?\"",
+      "zh": "随便问个问题,但你知道一个多数决是什么吗?\"",
+      "timings_ms": {
+        "ocr": 260.1,
+        "translate": 0.0,
+        "layout": 9.8,
+        "overlay_submitted": 392.6,
+        "tts_first_chunk": 270.1,
+        "first_audio_submit": 662.7,
+        "tts_total": 270.1
+      },
+      "voice": {
+        "voice_id": "zh_female_calm_01",
+        "kokoro_voice": "zf_xiaoni",
+        "voice_rule": "speaker",
+        "speed": 1.0
+      }
+    }
+  ],
+  "tts_records": {
+    "1": {
+      "tts_first_chunk_ms": 377.7,
+      "first_audio_submit_ms": 941.6,
+      "tts_total_ms": 377.7,
+      "audio_s": 3.73,
+      "sentences": 1,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    },
+    "2": {
+      "tts_first_chunk_ms": 270.1,
+      "first_audio_submit_ms": 662.7,
+      "tts_total_ms": 270.1,
+      "audio_s": 3.73,
+      "sentences": 1,
+      "voice": "zf_xiaoni",
+      "voice_rule": "speaker"
+    }
+  }
+}

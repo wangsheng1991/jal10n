@@ -10,7 +10,7 @@
 
 > 选游戏 → 一键开启 → 原文位置直接变成中文，并按角色音色朗读出来。
 > 全离线、零 API Key、不改游戏文件、点击穿透。
-> 当前版本 **v0.3.0**（[更新日志](CHANGELOG.md) · [Releases](https://github.com/wangsheng1991/jal10n/releases) · [路线图](ROADMAP.md) · [FAQ](docs/FAQ.md)）。
+> 当前版本 **v0.4.0**（[更新日志](CHANGELOG.md) · [Releases](https://github.com/wangsheng1991/jal10n/releases) · [路线图](ROADMAP.md) · [FAQ](docs/FAQ.md) · [在线主页](https://wangsheng1991.github.io/jal10n/)）。
 
 ![JaL10n 桌面启动器运行中](docs/media/launcher.png)
 
@@ -34,17 +34,64 @@
 - **离线 OCR**：RapidOCR（PP-OCR ONNX，CUDA 优先、CPU 自动回退，强制检查真实 provider）。
 - **离线翻译**：Argos Translate en→zh（CTranslate2）+ 术语表占位符保护 + 翻译缓存；DeepSeek 仅作可选 A/B。
 - **原位覆盖**：置顶分层窗 + 色键透明，点击穿透；`WDA_EXCLUDEFROMCAPTURE` 对截屏自排除，
-  所以实时循环永远 OCR 不到自己的中文。
+  所以实时循环永远 OCR 不到自己的中文。覆盖层会**跟随游戏窗口**移动 / 缩放，窗口最小化时自动隐藏、恢复后重新贴合。
 - **角色配音**：说话人名字框 → manifest 里的 `voices` 规则（精确 → `*` 兜底）→ Kokoro-82M 流式中文配音 → 声卡
   （无音频设备时降级为静音 sink，计时口径不变）。
-- **全局快捷键**（游戏在前台也生效，不需要管理员权限）：`Ctrl+Alt+G` 开始/停止、`Ctrl+Alt+O` 显隐覆盖层、
-  `Ctrl+Alt+H` 对话历史、`Ctrl+Alt+R` 重译当前句；被其它程序占用时会在日志里提示，`--no-hotkeys` 可关闭。
-- **对话历史窗口**：序号、说话人、OCR 原文、中文译文、上屏延迟、音色；双击一行复制译文。
+- **全局快捷键**（游戏在前台也生效，不需要管理员权限）：默认 `Ctrl+Alt+G` 开始/停止、`Ctrl+Alt+O` 显隐覆盖层、
+  `Ctrl+Alt+H` 对话历史、`Ctrl+Alt+R` 重译当前句；可在启动器「快捷键设置」里改键并保存到 `~/.jal10n/config.json`；
+  被其它程序占用时会在日志里提示，`--no-hotkeys` 可关闭。
+- **对话历史窗口**：序号、说话人、OCR 原文、中文译文、上屏延迟、音色；双击一行复制译文，可一键导出 TXT。
+- **规则一键同步**：启动器「同步规则」从 GitHub 拉取最新规则库并逐条校验后合并到 `~/.jal10n/rules/`。
+- **模型自检**：启动时检查 Kokoro 配音模型与 Argos 翻译包，缺失时显示提示条并一键启动下载（约 440 MB）。
 - **规则校验**：JSON Schema（2020-12）+ 语义检查（重复 ID、内核级反作弊拒绝、示例区域未验证告警），
   区域可声明 `exclude` 矩形死区（屏蔽常驻在对话框里的 HUD 按钮/选项框）与 `ignore` 忽略正则
   （丢弃位置会变或形状不规则的非台词文字，如 `^Move$`），CI 里直接作为关卡。
 - **其它已带上的部件**：Steam/Epic/GOG/独立文件夹游戏库扫描；剪贴板 / 进程内队列文本钩子快速路径（绕过 OCR）；
   faster-whisper 配音可懂度校验；JSON 会话快照（每句各阶段毫秒数）。
+
+## v0.4 新增：跟随窗口 · 自定义快捷键 · 规则同步 · 模型自检 · 单文件安装程序
+
+- **覆盖层跟随窗口**：移动游戏窗口时覆盖层同步平移（下图为移动后的实机 `--proof` 截图，中文仍贴在对话框原位）；
+  缩放窗口时覆盖层改尺寸并重新识别；最小化时自动隐藏，恢复后重新贴合。
+  ![覆盖层跟随移动后的游戏窗口](docs/media/window_follow.png)
+- **快捷键设置**（工具栏「快捷键设置」）：四个动作各自可改（「清除」后重新输入）、可一键恢复默认；保存前校验格式与重复，
+  保存后立即生效并写入 `~/.jal10n/config.json`（`GAMEL10N_HOME` 可改根目录）：
+  ![快捷键设置窗口](docs/media/settings.png)
+  ```json
+  {
+    "version": 1,
+    "hotkeys": {
+      "toggle": "Ctrl+Alt+G",
+      "overlay": "Ctrl+Alt+O",
+      "history": "Ctrl+Alt+H",
+      "retranslate": "Ctrl+Alt+R"
+    },
+    "overlay": { "max_font_px": 30, "padding_px": 12 }
+  }
+  ```
+  `overlay` 两项可省略；写了的项覆盖规则里的样式（范围 `max_font_px` 10–72、`padding_px` 0–40），没写就沿用规则。
+  配置文件损坏或值非法时自动回退默认值并在日志提示。
+- **规则一键同步**（工具栏「同步规则」或 `python -m app.rules_sync`）：拉取仓库 `rules/games/` 的规则，逐条按 schema
+  校验后写入 `~/.jal10n/rules/`，日志里给出「新增 / 更新 / 未变 / 跳过」统计；非法规则只跳过不中断。
+  ![同步规则](docs/media/sync_rules.png)
+- **模型自检**：启动后自动检查 Kokoro 配音模型与 Argos en→zh 翻译包；缺失时在窗口底部出现提示条与
+  「下载缺失模型（约 440 MB）」按钮（也可命令行 `python -m app.preflight` / `scripts\fetch_models.py --check`）：
+  ![模型缺失提示条](docs/media/model_banner.png)
+- **对话历史导出 TXT**：历史窗口新增「导出对话（TXT）」，输出带 BOM 的 UTF-8，记事本直接可读：
+  ```text
+  [1] Interviewer: Hello there!
+      → 你好！
+
+  [2] General Kenobi.
+      → 肯诺比将军。
+  ```
+- **Windows 单文件安装程序**：`JaL10n-v0.4.0-Setup.exe`（约 4.5 MB）内嵌源码包，图形界面选目录、解压、
+  建桌面 / 开始菜单快捷方式与卸载项，可勾选立即运行首次设置；`uninstall.cmd` 撤销全部并删除安装目录；
+  支持 `Setup.exe /S /DIR=C:\path` 静默安装。**注意**：它是引导安装器，仍需本机已有 Python 3.10+ x64。
+  ![安装程序](docs/media/installer.png)
+
+以上交互在 Your Turn To Die 实机上实测（默认键与自定义键、移动 / 缩放 / 最小化恢复、历史导出、规则同步、
+模型缺失提示），记录见 [docs/verification/2026-12-17_v04_window_follow_hotkeys_sync.md](docs/verification/2026-12-17_v04_window_follow_hotkeys_sync.md)。
 
 ## v0.3 新增：全局快捷键 · 对话历史 · 覆盖层显隐
 
@@ -140,16 +187,26 @@ Nankidai「Your Turn To Die -Death Game By Majority-」英文免费发布版
 
 ## 下载与快速开始（Windows 10/11 x64，Python 3.10+）
 
-**下载**：[Releases](https://github.com/wangsheng1991/jal10n/releases) 提供 `JaL10n-v<版本>.zip`（源码快照）与
-`SHA256SUMS.txt`。目前**还没有 exe 安装包**（PyInstaller / 单文件安装器在 [ROADMAP.md](ROADMAP.md) 里）；
-下载 zip 解压后同样按下面两步运行即可。也可以直接 `git clone https://github.com/wangsheng1991/jal10n.git`。
+**下载**：[Releases](https://github.com/wangsheng1991/jal10n/releases) 提供三种文件：
+
+| 文件 | 说明 |
+|---|---|
+| `JaL10n-v0.4.0-Setup.exe`（约 4.5 MB） | **Windows 安装程序（推荐）**：选目录 → 安装 → 创建桌面/开始菜单快捷方式与卸载项；勾选「安装完成后立即运行首次设置」即可继续装依赖和模型 |
+| `JaL10n-v0.4.0.zip`（约 4.5 MB） | 源码快照（绿色免安装：解压后运行 `setup_windows.cmd` 再 `run_launcher.cmd`） |
+| `SHA256SUMS.txt` | 以上两个文件的 SHA-256 校验值 |
+
+> 安装程序是引导安装器，**不会自带 Python**：电脑上需要已有 64 位 Python 3.10+，首次设置要联网安装依赖与下载模型
+> （约 440 MB）；装好之后日常使用全离线。静默安装：`JaL10n-v0.4.0-Setup.exe /S /DIR=C:\path\to\JaL10n`。
+> 卸载：Windows「应用和功能」里的 JaL10n，或运行安装目录下的 `uninstall.cmd`（删除快捷方式、卸载项与安装目录）。
+> 也可以直接 `git clone https://github.com/wangsheng1991/jal10n.git`。
 
 ```bat
-:: 1) 克隆 / 下载本仓库后，在仓库目录运行一次：
+:: 用安装程序：双击 JaL10n-v0.4.0-Setup.exe，按提示下一步即可。
+:: 或者用源码包 / git clone，在目录里手动两步：
 setup_windows.cmd
 ::    建 .venv → 安装 requirements.txt → 下载离线模型（Kokoro 中文配音 + Argos en→zh，约 440 MB）
 
-:: 2) 启动桌面启动器：
+:: 启动桌面启动器（安装程序创建的开始菜单 / 桌面快捷方式也是它）：
 run_launcher.cmd
 ```
 
@@ -172,7 +229,11 @@ run_launcher.cmd
 .venv\Scripts\python.exe -m app.launcher --no-gpu --no-tts          # 纯 CPU、不配音
 .venv\Scripts\python.exe -m app.launcher --no-hotkeys              # 不注册全局快捷键（自动化/测试）
 .venv\Scripts\python.exe -m app.launcher --open-history            # 启动时打开对话历史窗口
-.venv\Scripts\python.exe scripts\fetch_models.py --check            # 模型自检
+.venv\Scripts\python.exe -m app.launcher --open-settings           # 启动时打开快捷键设置窗口
+.venv\Scripts\python.exe -m app.launcher --sync-rules              # 启动时同步一次规则库
+.venv\Scripts\python.exe -m app.rules_sync --dry-run               # 只看规则库有哪些更新，不写文件
+.venv\Scripts\python.exe -m app.preflight                          # 离线模型自检（0=就绪，1=缺失）
+.venv\Scripts\python.exe scripts\fetch_models.py --check            # 模型自检（旧入口，同样可用）
 ```
 
 **模型与规则放在哪**
@@ -184,6 +245,7 @@ run_launcher.cmd
 | 本地规则（框选后保存） | `~/.jal10n/rules/*.json` | `GAMEL10N_HOME`、`GAMEL10N_RULES_DIR` |
 | 规则草稿（导出 PR 用） | `~/.jal10n/submissions/` | `GAMEL10N_HOME` |
 | 翻译缓存 | `~/.jal10n/mt_cache.json` | `GAMEL10N_HOME` |
+| 用户配置（快捷键、覆盖层微调） | `~/.jal10n/config.json` | `GAMEL10N_HOME` |
 
 **GPU 加速**：`onnxruntime-gpu` 需要 CUDA 12 的 cuBLAS + cuDNN 9。自动查找顺序：
 `GAMEL10N_CUDA_LIB` → `~/.jal10n/cuda_lib/`（把 `cublasLt64_12.dll`、`cudnn64_9.dll` 等放在这里）→
@@ -237,6 +299,17 @@ run_launcher.cmd
   `create(..., is_phonemes=True)`；它的 provider 列表把 TensorRT 排第一，缺 nvinfer 时整段回落 CPU →
   必须设 `ONNX_PROVIDER=CUDAExecutionProvider`。
 - **GPU 覆盖层/说话人规则细节**：名字框的坐标必须夹在对话区之内，否则校验告警；对话区一移动就重置说话人规则。
+- **游戏窗口最小化没有单独的「事件」**：实时循环每轮直接读 `GetClientRect` / `IsIconic` 判断窗口是否还在、多大、在哪，
+  变化才发事件（会话统计 `geometry_events`）；最小化期间覆盖窗 `withdraw`，恢复后再贴合并重置识别状态。
+- **`--proof` 截图会短暂放开截屏自排除**：那一刻实时循环可能 OCR 到自己刚画上去的中文，诊断会话里偶尔多出一条
+  假台词；正常使用（不开 `--proof`）不会发生。
+- **Tk 状态栏被挤出窗口**：日志框默认 24 行让窗口请求高度超过固定的 760 px，底部状态栏被裁掉；
+  日志框改成 12 行并让底栏 / 模型提示条先于主体 pack。
+- **卸载脚本不能删自己所在的目录**：`cmd` 还在读批处理时目录删不掉，带 `\"` 的 `start cmd /c` 引号也会被解析坏；
+  改成写一个 `%TEMP%` 里的临时批处理、`start "" /min cmd /c` 启动，等 2 秒后删除安装目录并自删
+  （直接 `start "" xxx.cmd` 会留下一个 `/K` 不关的命令行窗口）。
+- **安装程序编译器**：不额外装工具链，用 Windows 自带的 .NET Framework 4.x `csc.exe`，源码只能写 C# 5 语法，
+  加 `/codepage:65001` 才能正确编译中文字符串。
 
 ## 与同类项目对比（诚实版）
 
@@ -249,9 +322,10 @@ run_launcher.cmd
 | 默认零 Key 全离线 | ✅ 识别/翻译/配音全部本地，无云端步骤 | 支持离线引擎，但通常要自己配置模型/引擎/API | 支持本地（Ollama / LM Studio 等）与多家在线服务 | 不适用（不翻译） |
 | 原位覆盖 + 点击穿透 | ✅ 色键透明、截屏自排除 | 内嵌翻译/悬浮窗等多种显示 | ✅ 原位擦除 + 覆盖，是它的主打 | ❌ |
 | 说话人 → 多音色配音 | ✅ 名字框/正则 → `voices` 规则 → Kokoro 中文配音 | 多 TTS 引擎可选 | 多 TTS 服务与语音翻译 | ❌ |
-| 全局快捷键 | ✅ `Ctrl+Alt+G/O/H/R`（固定默认值） | 可配置 | ✅ 一整套快捷键表 | 不适用 |
-| 对话历史 | ✅ 历史窗口（原文/译文/延迟/音色，双击复制） | 有历史/语言学习面板 | ✅ ChatBox | ❌ |
-| 游戏 Profile / 规则库 | ✅ JSON Schema + 校验器 + CI，规则可导出 PR | 配置按游戏保存 | ✅ Game Profile / 多选区 / 排除区域 | 钩子列表 |
+| 全局快捷键 | ✅ 默认 `Ctrl+Alt+G/O/H/R`，可在启动器里改键 | 可配置 | ✅ 一整套快捷键表 | 不适用 |
+| 对话历史 | ✅ 历史窗口（原文/译文/延迟/音色，双击复制，导出 TXT） | 有历史/语言学习面板 | ✅ ChatBox | ❌ |
+| 游戏 Profile / 规则库 | ✅ JSON Schema + 校验器 + CI，规则可导出 PR、启动器一键同步 | 配置按游戏保存 | ✅ Game Profile / 多选区 / 排除区域 | 钩子列表 |
+| 安装包 | ✅ `Setup.exe`（引导安装，需本机 Python；自带 Python 的免安装包未做） | 有 | 有 | 有（含命令行） |
 | 游戏内存 HOOK | ❌ 只有传输层（剪贴板/进程内队列），真实桥接未做 | ✅ 强项（含模拟器） | ❌（屏幕路线） | ✅ 强项 |
 | 多语种 | ❌ 仅 en→zh | ✅ 多语种 | ✅ 多翻译服务 | 不适用 |
 | 当前实机覆盖 | 2 款游戏做过端到端验证 | 成熟项目，用户量大 | 成熟项目，含安装包发布 | 成熟项目 |
@@ -265,18 +339,22 @@ run_launcher.cmd
 
 ```
 app/                     引擎 + 启动器
-  launcher.py            桌面启动器（Tk）：规则列表 / 一键开启停止 / 框选 / 导出草稿 / 日志与统计 / 热键与历史
+  launcher.py            桌面启动器（Tk）：规则列表 / 一键开启停止 / 框选 / 导出草稿 / 同步规则 / 快捷键设置 / 日志与统计
   hotkeys.py             Win32 RegisterHotKey 全局快捷键（独立消息线程，纯函数解析/格式化）
-  history.py             对话历史窗口（Treeview：序号/说话人/原文/译文/上屏 ms/音色，双击复制）
+  config.py              用户配置 ~/.jal10n/config.json：快捷键校验/回退、覆盖层样式微调
+  settings.py            「快捷键设置」窗口（Tk Toplevel，纯函数校验 + 红字报错）
+  preflight.py           离线模型自检（Kokoro 权重 + Argos en→zh 包）
+  rules_sync.py          从 GitHub 拉取规则库 → schema 校验 → 写入 ~/.jal10n/rules/（可 --dry-run）
+  history.py             对话历史窗口（Treeview：序号/说话人/原文/译文/上屏 ms/音色，双击复制，导出 TXT）
   rules.py               规则读写、本地覆盖、草稿导出、校验（Schema + validate.py 语义）
   region_picker.py       模态框选：全屏截图 + 拖框 → 归一化 {x,y,w,h}
   platform_win.py        找窗口（hwnd/标题/exe/pid）、客户区坐标、mss 截屏、restore_window
   ocr_engine.py          RapidOCR + CUDA DLL 发现/预加载 + 真实 provider 自检
   layout.py              OCR 行→段分组、说话人拆行、底板取色、中文折行、字号拟合
   translate.py           Argos 离线翻译 / 术语表占位符 / 缓存 / DeepSeek A/B
-  overlay.py             透明置顶覆盖窗（点击穿透、截屏自排除、显隐开关）
+  overlay.py             透明置顶覆盖窗（点击穿透、截屏自排除、显隐开关、跟随窗口改矩形/最小化隐藏）
   pipeline.py            截屏→OCR→翻译→渲染（单帧管线，供 demo/测试用）
-  live.py                实时循环：ROI 帧差跳帧 → 稳定确认 → 说话人拆行 → 死区/忽略正则 → 翻译 → 覆盖队列 + TTS 队列
+  live.py                实时循环：ROI 帧差跳帧 → 稳定确认 → 说话人拆行 → 死区/忽略正则 → 翻译 → 覆盖队列 + TTS 队列 + 窗口几何跟踪
   library.py             Steam/Epic/GOG/独立文件夹扫描 + manifest 匹配（只读）
   tts.py                 Kokoro-82M 中文配音 + 说话人→音色路由 + 流式分句
   audio.py               流式播放（sounddevice，重采样；无设备时静音 sink）
@@ -290,6 +368,8 @@ manifest/
   validate.py            Schema + 语义校验（重复 ID、内核反作弊、未验证区域、非法 ignore 正则等）
 scripts/fetch_models.py  下载 Kokoro 权重 + 安装 Argos en→zh 模型（--check 自检）
 scripts/build_release.py 打源码发布包 dist/JaL10n-v<版本>.zip + SHA256SUMS.txt（Release 工作流调用）
+scripts/build_installer.py 用系统 csc.exe 编译单文件安装程序 dist/JaL10n-v<版本>-Setup.exe，哈希追加进 SHA256SUMS.txt
+scripts/installer/Setup.cs Windows 安装程序源码（WinForms，C# 5；内嵌源码包、快捷方式、卸载项、/S 静默安装）
 setup_windows.cmd        一次性环境搭建（.venv + 依赖 + 模型）
 run_launcher.cmd         启动桌面启动器
 run_demo.cmd             跑合成假游戏演示
@@ -297,11 +377,13 @@ docs/
   PROJECT_CHARTER.zh.md  对标拆解、功能蓝图、里程碑与验证方法
   TECH_STACK.md          组件选型、延迟预算、替代方案与风险
   FAQ.md                 常见问题（安装、规则、快捷键、模型、性能）
+  index.html             在线主页（GitHub Pages，https://wangsheng1991.github.io/jal10n/）
   verification/          实机验证记录与原始会话 JSON
-  media/                 README 用图 / 演示视频（demo.mp4 / demo.gif / history.png 等）
-tests/                   72 项单元测试（无需 GPU/模型）：规则/启动器/说话人拆分、库扫描、术语表、校验、
-                         音色路由、分句、帧差阈值与 ROI 门控、死区与忽略正则、重采样、钩子、快捷键、历史、覆盖层显隐
-.github/                 CI（windows-latest：ruff + 72 项单测 + 校验全部规则）、Release（v* 标签自动打包发布）、
+  media/                 README 用图 / 演示视频（demo.mp4 / demo.gif / history.png / settings.png 等）
+tests/                   108 项单元测试（无需 GPU/模型/网络）：规则/启动器/说话人拆分、库扫描、术语表、校验、
+                         音色路由、分句、帧差阈值与 ROI 门控、死区与忽略正则、重采样、钩子、快捷键、历史、
+                         覆盖层显隐与改尺寸/最小化、配置读写与容错、快捷键校验、规则同步、模型自检
+.github/                 CI（windows-latest：ruff + 108 项单测 + 校验全部规则）、Release（v* 标签自动打包并发布 zip + Setup.exe）、
                          Dependabot、PR 模板、Issue 模板（问题反馈 / 功能建议 / 游戏适配请求）
 CHANGELOG.md · ROADMAP.md · SECURITY.md · CODE_OF_CONDUCT.md · CONTRIBUTING.md · README.en.md
 pyproject.toml (ruff) · .gitattributes · LICENSE (MIT) · THIRD_PARTY_NOTICES.md
@@ -314,11 +396,17 @@ pyproject.toml (ruff) · .gitattributes · LICENSE (MIT) · THIRD_PARTY_NOTICES.
   Unity/Unreal、其它分辨率、动态对话框（带立绘/动画边）都还没实测。示例规则仍是草稿。
   另外试过 Ib（RPG Maker 2000，640×480，15 px 像素字）：对话框几何能测准，但 OCR 字错太多、译文不可用，
   规则没有纳入仓库（等像素字体的 OCR 预处理方案）。Beneath a Steel Sky（ScummVM）因未能稳定走到带字幕的对话，未做规则。
-- **没有 exe 安装包**：Releases 里是源码快照，需要 Python 3.10+ 并运行 `setup_windows.cmd` 装依赖；
-  PyInstaller / 单文件安装器没做也没验证（[ROADMAP.md](ROADMAP.md)）。
-- **快捷键是固定默认值**：`Ctrl+Alt+G/O/H/R`，还不能在界面里改；与其他程序冲突时日志会提示，`--no-hotkeys` 可整体关闭。
+- **安装程序仍需要本机 Python**：`JaL10n-v0.4.0-Setup.exe` 是引导安装器（解压源码 + 快捷方式 + 卸载项 +
+  可选首次设置），**不自带 Python 运行时**，也没有把依赖和模型打进安装包；首次设置需要 64 位 Python 3.10+ 并联网
+  （约 440 MB）。自带 Python 的离线免安装包在 [ROADMAP.md](ROADMAP.md) 里。
+- **快捷键可在界面里改了，冲突仍需自己处理**：默认 `Ctrl+Alt+G/O/H/R`，在「快捷键设置」里改成别的组合；
+  被其它程序占用时日志会提示，`--no-hotkeys` 可整体关闭。
 - **对话历史窗口是置顶的**：可能挡住游戏的一部分，按 `Ctrl+Alt+H` 隐藏或拖动窗口。
-- **覆盖层不跟随窗口移动**：位置在会话开始时按当时的客户区锁定；移动、缩放、最小化游戏后需要停止重开。
+- **覆盖层跟随只针对移动 / 缩放 / 最小化**：多显示器之间拖动、游戏切换分辨率或 DPI 后仍可能需要停止重开；
+  DPI 感知只在进程启动时按 Per-Monitor V2 设置一次。
+- **规则同步需要能访问 GitHub**：同步按钮请求 `api.github.com` / `raw.githubusercontent.com`（走系统代理设置，
+  不支持自定义镜像）；同步的只是 `rules/games/` 下的官方规则，本地自己框选保存的规则一般不会被覆盖
+  （只有与官方规则同 slug 时会按官方更新）。
 - **说话人识别是规则驱动的**：名字框区域 + 正则；没有名字框的游戏全部走 `*` 默认音色（同一把声音）。
 - **翻译质量 = Argos 离线 NMT**：能用，但偶尔漏词/生硬（见实机表第 2 句）；术语表可纠正专名，不是 LLM 级。
 - **听译还没接**：`app/asr.py` 只有识别端 + 可懂度校验，没有 WASAPI 环回采集与 VAD。
@@ -331,9 +419,9 @@ pyproject.toml (ruff) · .gitattributes · LICENSE (MIT) · THIRD_PARTY_NOTICES.
 
 完整列表见 [ROADMAP.md](ROADMAP.md)。近期重点：
 
-1. 覆盖层跟随窗口移动/缩放；快捷键在启动器里可配置。
-2. 打包：PyInstaller / 嵌入式 Python 的单文件安装器；首次启动自动检查并下载模型。
-3. 社区规则库：更多 `rules/games/*.json`（每份带 `provenance` 与测试截图），CI 校验 + 规则同步/目录页。
+1. 自带 Python 的运行时的离线免安装包（v0.4 的 `Setup.exe` 是引导安装，首次设置仍需本机 Python 与联网）。
+2. 社区规则库：更多 `rules/games/*.json`（每份带 `provenance` 与测试截图），CI 校验 + 规则同步增强（代理/镜像、增量更新）。
+3. 更多引擎适配与 UI 化的覆盖层字体 / 选项框微调。
 4. 听译：WASAPI 环回 + VAD → faster-whisper → 同一套翻译/覆盖/配音。
 5. 钩子桥接：Textractor/VNRHook 进程间管道（绕开全局剪贴板）。
 6. 中端卡实测与 OCR 输入分辨率/批处理优化；更多语种（目前 en→zh）。

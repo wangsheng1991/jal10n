@@ -41,6 +41,7 @@ def _rgb(hex_color: str) -> tuple[int, int, int]:
 
 class Overlay:
     def __init__(self, master: tk.Misc, rect: Rect) -> None:
+        self.rect = rect
         self.origin = (rect.x, rect.y)
         self.top = tk.Toplevel(master)
         self.top.overrideredirect(True)
@@ -58,6 +59,52 @@ class Overlay:
         # the last rendered items are cached so showing it again is instant.
         self.hidden = False
         self._last_items: list[RenderItem] = []
+        # minimized = the GAME window is minimized; we withdraw the overlay until
+        # the game comes back (separate from `hidden`, which the user toggles).
+        self.minimized = False
+
+    def set_rect(self, rect: Rect) -> None:
+        """Follow the game window: move and/or resize the overlay to match its client area."""
+        if rect == self.rect:
+            return
+        resized = (rect.w, rect.h) != (self.rect.w, self.rect.h)
+        self.rect = rect
+        self.origin = (rect.x, rect.y)
+        if self.minimized:
+            return  # geometry is applied again when the game is restored
+        try:
+            self.top.geometry(f"{rect.w}x{rect.h}+{rect.x}+{rect.y}")
+            self.canvas.configure(width=rect.w, height=rect.h)
+            self.top.update_idletasks()
+            if resized:
+                # cached boxes were laid out for the old client size; the live loop
+                # re-OCRs right after a resize and sends fresh items within ~0.2 s
+                self.canvas.delete("all")
+            elif not self.hidden and self._last_items:
+                self._draw(self._last_items)
+        except tk.TclError:
+            pass
+
+    def set_minimized(self, minimized: bool) -> None:
+        """Withdraw while the game window is minimized, restore at the latest rect."""
+        minimized = bool(minimized)
+        if minimized == self.minimized:
+            return
+        self.minimized = minimized
+        try:
+            if minimized:
+                self.top.withdraw()
+            else:
+                self.top.deiconify()
+                self.top.overrideredirect(True)
+                self.top.attributes("-topmost", True)
+                self.top.geometry(f"{self.rect.w}x{self.rect.h}+{self.rect.x}+{self.rect.y}")
+                self.top.update_idletasks()
+                self._click_through()
+                if not self.hidden and self._last_items:
+                    self._draw(self._last_items)
+        except tk.TclError:
+            pass
 
     def _hwnd(self) -> int:
         u = ctypes.windll.user32
@@ -87,7 +134,7 @@ class Overlay:
 
     def render(self, items: list[RenderItem]) -> None:
         self._last_items = list(items)
-        if self.hidden:
+        if self.hidden or self.minimized:
             self.canvas.delete("all")
             return
         self._draw(items)

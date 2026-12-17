@@ -225,20 +225,20 @@
       <h1 class="rise">游戏<em>原位汉化</em> + 中文配音</h1>
       <p class="sub rise">选游戏 → 一键开启 → 原文位置直接变成中文，并按角色音色朗读出来。<br>不改游戏文件、点击穿透、识别/翻译/配音全部在本机完成。</p>
       <div class="cta rise">
-        <a class="btn btn-primary" href="https://github.com/wangsheng1991/jal10n/releases/latest" target="_blank" rel="noopener">下载最新版 v0.3.0</a>
+        <a class="btn btn-primary" href="https://github.com/wangsheng1991/jal10n/releases/latest" target="_blank" rel="noopener">下载最新版 v0.4.0</a>
         <a class="btn btn-secondary" href="https://github.com/wangsheng1991/jal10n" target="_blank" rel="noopener">在 GitHub 查看源码 ↗</a>
       </div>
       <div class="meta rise">
-        <span class="chip brand"><span class="dot"></span>v0.3.0 · 2026-12-16</span>
+        <span class="chip brand"><span class="dot"></span>v0.4.0 · 2026-12-17</span>
         <span class="chip">MIT 许可</span>
         <span class="chip">Windows 10 / 11 x64</span>
         <span class="chip">Python 3.10+</span>
         <span class="chip">2 款真实游戏实机验证</span>
       </div>
       <figure class="shot rise">
-        <img src="media/launcher.png" width="1160" height="760" alt="JaL10n 桌面启动器运行中：左侧游戏与规则列表，右侧一键开启、对话历史按钮、快捷键提示与运行日志">
+        <img src="media/launcher.png" width="1176" height="799" alt="JaL10n 桌面启动器运行中：左侧游戏与规则列表，右侧一键开启、同步规则、快捷键设置、日志与统计">
       </figure>
-      <p class="cap">桌面启动器：规则列表 · 一键开启 / 停止并还原 · 全局快捷键 · 对话历史 · 运行日志与统计</p>
+      <p class="cap">桌面启动器：规则列表 · 一键开启 / 停止并还原 · 同步规则 · 快捷键设置 · 对话历史 · 运行日志与统计</p>
     </div>
   </section>
 
@@ -252,8 +252,8 @@
       <div class="grid">
         <article class="card rise">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10M8 9h8M8 13h5"/></svg>
-          <h3>原位覆盖 · 点击穿透</h3>
-          <p>置顶分层窗 + 色键透明，中文直接盖在原文位置；鼠标照常留给游戏。覆盖层对截屏自排除，实时循环永远读不到自己的中文。</p>
+          <h3>原位覆盖 · 跟随窗口 · 点击穿透</h3>
+          <p>置顶分层窗 + 色键透明，中文直接盖在原文位置；鼠标照常留给游戏。覆盖层对截屏自排除，实时循环永远读不到自己的中文。移动 / 缩放游戏窗口时覆盖层同步贴合，最小化时自动隐藏、恢复后重新出现。</p>
         </article>
         <article class="card rise">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg>
@@ -267,18 +267,28 @@
         </article>
         <article class="card rise">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
-          <h3>全局快捷键（v0.3）</h3>
-          <p><kbd>Ctrl+Alt+G</kbd> 开始/停止、<kbd>Ctrl+Alt+O</kbd> 显隐覆盖层、<kbd>Ctrl+Alt+H</kbd> 对话历史、<kbd>Ctrl+Alt+R</kbd> 重译当前句。游戏在前台也生效。</p>
+          <h3>全局快捷键 · 可自定义（v0.4）</h3>
+          <p>默认 <kbd>Ctrl+Alt+G</kbd> 开始/停止、<kbd>Ctrl+Alt+O</kbd> 显隐覆盖层、<kbd>Ctrl+Alt+H</kbd> 对话历史、<kbd>Ctrl+Alt+R</kbd> 重译当前句，游戏在前台也生效；「快捷键设置」窗口里可改键、恢复默认，保存到 <code>~/.jal10n/config.json</code>。</p>
         </article>
         <article class="card rise">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          <h3>对话历史窗口（v0.3）</h3>
-          <p>每一句的说话人、OCR 原文、中文译文、上屏延迟与所用音色；双击一行复制译文，对照原文一目了然。</p>
+          <h3>对话历史窗口 · 导出 TXT</h3>
+          <p>每一句的说话人、OCR 原文、中文译文、上屏延迟与所用音色；双击一行复制译文，整段对话可一键导出为带 BOM 的 UTF-8 文本文件。</p>
         </article>
         <article class="card rise">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 10v9"/></svg>
-          <h3>规则库驱动 · 任意窗口可用</h3>
-          <p>JSON Schema v1 + 语义校验器。对话框上的常驻按钮用 <code>exclude</code> 矩形死区屏蔽，非台词文字用 <code>ignore</code> 正则丢弃；未收录游戏在启动器里框选区域即可用，还能导出规则草稿提 PR。</p>
+          <h3>规则库驱动 · 任意窗口可用 · 一键同步</h3>
+          <p>JSON Schema v1 + 语义校验器。对话框上的常驻按钮用 <code>exclude</code> 矩形死区屏蔽，非台词文字用 <code>ignore</code> 正则丢弃；未收录游戏在启动器里框选区域即可用，还能导出规则草稿提 PR；「同步规则」从 GitHub 拉取最新规则并逐条校验合并。</p>
+        </article>
+        <article class="card rise">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+          <h3>离线模型自检（v0.4）</h3>
+          <p>启动器启动后自动检查 Kokoro 配音模型与 Argos en→zh 翻译包；缺失时在窗口底部弹出提示条，一键在新窗口下载（约 440 MB）并在完成后自动复检。</p>
+        </article>
+        <article class="card rise">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>
+          <h3>单文件 Windows 安装程序（v0.4）</h3>
+          <p><code>JaL10n-v0.4.0-Setup.exe</code>（约 4.5 MB）：选目录 → 解压 → 桌面 / 开始菜单快捷方式 + 卸载项，可勾选立即运行首次设置；<code>uninstall.cmd</code> 一键清除。注意它是引导安装器，仍需本机已有 Python 3.10+ x64。</p>
         </article>
       </div>
     </div>
@@ -289,7 +299,7 @@
       <div class="sec-head">
         <p class="eyebrow">操作方式</p>
         <h2>四个快捷键，覆盖全部常用动作</h2>
-        <p>不需要回到启动器窗口。被其它程序占用时启动器日志会提示；<code>--no-hotkeys</code> 可整体关闭。</p>
+        <p>不需要回到启动器窗口；v0.4 起可在启动器「快捷键设置」里改键（保存到 <code>~/.jal10n/config.json</code>）。被其它程序占用时启动器日志会提示；<code>--no-hotkeys</code> 可整体关闭。</p>
       </div>
       <div class="table-wrap">
         <table>
@@ -302,10 +312,10 @@
           </tbody>
         </table>
       </div>
-      <figure class="shot" style="margin-top:28px">
-        <img src="media/history.png" width="1000" height="430" alt="JaL10n 对话历史窗口：序号、说话人、OCR 原文、中文译文、上屏延迟与音色，双击复制译文" loading="lazy">
-      </figure>
-      <p class="cap">对话历史窗口（Learn to Code RPG 实机截图）：序号 · 说话人 · 原文 · 译文 · 上屏 ms · 音色</p>
+      <div class="pair" style="margin-top:28px">
+        <figure><div class="frame" style="background:var(--surface)"><img src="media/settings.png" width="1158" height="786" alt="JaL10n 快捷键设置窗口：四个动作各自的输入框、清除按钮、恢复默认、保存并应用" loading="lazy"></div><figcaption>快捷键设置窗口（v0.4）：四个动作各可改键，保存前校验格式与重复</figcaption></figure>
+        <figure><div class="frame" style="background:var(--surface)"><img src="media/history.png" width="1000" height="430" alt="JaL10n 对话历史窗口：序号、说话人、OCR 原文、中文译文、上屏延迟与音色，双击复制译文" loading="lazy"></div><figcaption>对话历史窗口：序号 · 说话人 · 原文 · 译文 · 上屏 ms · 音色（v0.4 起可导出 TXT）</figcaption></figure>
+      </div>
     </div>
   </section>
 
@@ -349,6 +359,15 @@
             <figure><div class="frame"><img src="media/yttd_overlay_hidden.png" width="816" height="624" alt="按 Ctrl+Alt+O 隐藏后：只剩游戏原文" loading="lazy"></div><figcaption>按 Ctrl+Alt+O 隐藏 · 只剩游戏原文</figcaption></figure>
           </div>
         </div>
+        <div>
+          <h3>覆盖层跟随窗口（v0.4）：移动 / 缩放 / 最小化</h3>
+          <figure><div class="frame"><img src="media/window_follow.png" width="816" height="624" alt="游戏窗口移动 (+140, +110) 后，覆盖层同步移动，中文仍贴在对话框原位" loading="lazy"></div><figcaption>游戏窗口移动 (+140, +110) 后的 <code>--proof</code> 截图：覆盖层矩形与窗口客户区差值 0，中文仍贴在对话框原位。缩放 1084×781 → 816×624 → 1184×811 时覆盖层同步改尺寸并重新识别；最小化时可见覆盖窗 1 → 0，恢复后 0 → 1。</figcaption></figure>
+          <div class="stats">
+            <div class="stat"><b>Δ 0</b><span>移动后覆盖层与客户区差值</span></div>
+            <div class="stat"><b>0 个</b><span>最小化时可见覆盖窗（恢复后 1 个）</span></div>
+            <div class="stat"><b>geometry_events 2</b><span>两次缩放（816×624 / 1184×811）</span></div>
+          </div>
+        </div>
       </div>
       <p style="margin-top:24px"><a href="https://github.com/wangsheng1991/jal10n/tree/main/docs/verification" target="_blank" rel="noopener">查看验证记录与原始会话 JSON ↗</a></p>
     </div>
@@ -369,7 +388,8 @@
             <tr><td>默认零 Key 全离线</td><td><span class="yes">✅</span> 识别 / 翻译 / 配音全本地</td><td>有离线引擎，但通常要自己配置模型 / 引擎 / API</td><td>支持本地（Ollama / LM Studio 等）与多家在线服务</td><td class="no">不适用（不翻译）</td></tr>
             <tr><td>原位覆盖 + 点击穿透</td><td><span class="yes">✅</span> 色键透明、截屏自排除</td><td>内嵌翻译 / 悬浮窗等多种显示</td><td><span class="yes">✅</span> 它的主打功能</td><td class="no">❌</td></tr>
             <tr><td>说话人 → 多音色配音</td><td><span class="yes">✅</span> 名字框 / 正则 → <code>voices</code> → Kokoro 中文配音</td><td>多 TTS 引擎可选</td><td>多 TTS 服务与语音翻译</td><td class="no">❌</td></tr>
-            <tr><td>全局快捷键 / 对话历史</td><td><span class="yes">✅</span> <kbd>Ctrl+Alt+G/O/H/R</kbd> + 历史窗口（固定默认键）</td><td>可配置</td><td><span class="yes">✅</span> 整套快捷键 + ChatBox</td><td class="no">不适用</td></tr>
+            <tr><td>全局快捷键 / 对话历史</td><td><span class="yes">✅</span> 默认 <kbd>Ctrl+Alt+G/O/H/R</kbd>，可在启动器改键；历史窗口可导出 TXT；规则可一键同步</td><td>可配置</td><td><span class="yes">✅</span> 整套快捷键 + ChatBox</td><td class="no">不适用</td></tr>
+            <tr><td>安装包</td><td><span class="yes">✅</span> <code>Setup.exe</code>（引导安装，需本机 Python；自带 Python 的免安装包未做）</td><td>有</td><td>有</td><td>有（命令行）</td></tr>
             <tr><td>游戏内存 HOOK</td><td class="no">❌ 只有传输层（剪贴板 / 进程内队列）</td><td><span class="yes">✅</span> 强项（含模拟器）</td><td class="no">❌（屏幕路线）</td><td><span class="yes">✅</span> 强项</td></tr>
             <tr><td>多语种</td><td class="no">❌ 目前仅 en→zh</td><td><span class="yes">✅</span> 多语种</td><td><span class="yes">✅</span> 多翻译服务</td><td class="no">不适用</td></tr>
             <tr><td>实机覆盖 / 成熟度</td><td>2 款端到端验证，项目年轻</td><td>成熟项目，用户量大</td><td>成熟项目，提供安装包</td><td>成熟项目</td></tr>
@@ -386,21 +406,25 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">快速开始</p>
-        <h2>三步开跑</h2>
-        <p>Windows 10/11 x64，Python 3.10+。Releases 里的 <code>JaL10n-v0.3.0.zip</code> 是源码快照（还没有 exe 安装包），解压或 <code>git clone</code> 后同样两步。</p>
+        <h2>四步开跑</h2>
+        <p>Windows 10/11 x64，Python 3.10+。Releases 提供 <code>JaL10n-v0.4.0-Setup.exe</code>（安装程序，推荐）与 <code>JaL10n-v0.4.0.zip</code>（源码快照）。安装程序是引导安装器，<strong>不自带 Python</strong>：首次设置需要本机已有 64 位 Python 3.10+ 并联网，装好之后日常使用全离线。</p>
       </div>
       <div class="steps" style="margin-bottom:28px">
-        <div class="step"><h3>搭建环境（一次）</h3><p>双击 <code>setup_windows.cmd</code>：建 <code>.venv</code>、装依赖、下载离线模型（约 440 MB）。</p></div>
-        <div class="step"><h3>启动器</h3><p>双击 <code>run_launcher.cmd</code>，打开想汉化的游戏（窗口化 / 无边框窗口）。</p></div>
-        <div class="step"><h3>选中游戏</h3><p>左侧选择规则，确认对话区域；未收录游戏用「选择任意窗口」+「框选对话区 / 框选说话人」。</p></div>
-        <div class="step"><h3>一键开启</h3><p>点「▶ 一键开启汉化 + 配音」或按 <kbd>Ctrl+Alt+G</kbd>；结束同样按 <kbd>Ctrl+Alt+G</kbd>。</p></div>
+        <div class="step"><h3>下载安装程序</h3><p>从 <a href="https://github.com/wangsheng1991/jal10n/releases/latest" target="_blank" rel="noopener">Releases</a> 下载 <code>JaL10n-v0.4.0-Setup.exe</code> 并运行（或用 zip 解压）。</p></div>
+        <div class="step"><h3>首次设置（一次）</h3><p>安装时勾选「立即运行首次设置」，或之后双击安装目录里的 <code>setup_windows.cmd</code>：建 <code>.venv</code>、装依赖、下载离线模型（约 440 MB）。</p></div>
+        <div class="step"><h3>启动并选中游戏</h3><p>双击桌面快捷方式（<code>run_launcher.cmd</code>），打开想汉化的游戏（窗口化 / 无边框窗口）；左侧选择规则，未收录游戏用「选择任意窗口」+「框选对话区 / 框选说话人」。</p></div>
+        <div class="step"><h3>一键开启</h3><p>点「▶ 一键开启汉化 + 配音」或按 <kbd>Ctrl+Alt+G</kbd>；结束同样按 <kbd>Ctrl+Alt+G</kbd>。缺模型时启动器底部会直接提示并给下载按钮。</p></div>
       </div>
       <div class="code">
-        <div class="code-head"><span>windows · cmd</span><button class="copy" type="button" data-copy="setup_windows.cmd&#10;run_launcher.cmd">复制</button></div>
-        <pre><span class="c">:: 1) 建 .venv → 安装 requirements.txt → 下载离线模型（Kokoro 中文配音 + Argos en→zh，约 440 MB）</span>
+        <div class="code-head"><span>windows · cmd</span><button class="copy" type="button" data-copy=":: 方式一：运行安装程序后勾选“安装完成后立即运行首次设置”&#10;:: 方式二：源码包解压后在目录里执行&#10;setup_windows.cmd&#10;run_launcher.cmd&#10;:: 方式三：静默安装&#10;JaL10n-v0.4.0-Setup.exe /S /DIR=C:\JaL10n">复制</button></div>
+        <pre><span class="c">:: 方式一：运行 JaL10n-v0.4.0-Setup.exe，勾选「安装完成后立即运行首次设置」</span>
+<span class="c">:: 方式二：用源码 zip / git clone，在目录里执行两步</span>
+<span class="c">::   1) 建 .venv → 安装 requirements.txt → 下载离线模型（Kokoro 中文配音 + Argos en→zh，约 440 MB）</span>
 setup_windows.cmd
-<span class="c">:: 2) 启动桌面启动器</span>
-run_launcher.cmd</pre>
+<span class="c">::   2) 启动桌面启动器</span>
+run_launcher.cmd
+<span class="c">:: 方式三：静默安装（只解压文件 + 写 uninstall.cmd）</span>
+JaL10n-v0.4.0-Setup.exe /S /DIR=C:\JaL10n</pre>
       </div>
       <p class="cap" style="text-align:left">首次开启会话加载离线模型约 10–20 秒，之后点停止再开启复用已加载引擎约 1 秒。更多命令行参数见 <a href="https://github.com/wangsheng1991/jal10n#readme" target="_blank" rel="noopener">README</a>。</p>
     </div>
@@ -422,12 +446,16 @@ run_launcher.cmd</pre>
         <p>不会改游戏文件，也不注入进程：只做屏幕截图 + 独立置顶透明窗口 + 外部声音播放。内核级反作弊（EAC / BattlEye / Vanguard 等）的游戏不在支持范围，规则校验器会直接拒绝这类规则；请不要用于在线竞技游戏。</p>
       </details>
       <details>
-        <summary>为什么没有 exe 安装包？支持其它系统或语种吗？</summary>
-        <p>目前 Releases 提供源码快照（打包 PyInstaller / 单文件安装器在路线图里）。仅支持 Windows 10/11；语言目前只有英文游戏 → 中文，中文配音为普通话。</p>
+        <summary>安装程序需要 Python 吗？支持其它系统或语种吗？</summary>
+        <p>v0.4 起 Releases 提供 <code>JaL10n-v0.4.0-Setup.exe</code> 安装程序：选目录、解压、建快捷方式与卸载项，可选立即运行首次设置（建 <code>.venv</code>、装依赖、下载约 440 MB 模型）。它是引导安装器，<strong>不自带 Python 运行时</strong>：电脑上需要已有 64 位 Python 3.10+，首次设置时联网；之后日常使用全离线。自带 Python 的离线免安装包在路线图里。仅支持 Windows 10/11；语言目前只有英文游戏 → 中文，中文配音为普通话。</p>
       </details>
       <details>
-        <summary>快捷键没反应怎么办？</summary>
-        <p>先看启动器日志：如果显示「以下快捷键被其它程序占用或无效，未能注册」，关掉占用它的程序后重开启动器；<code>--no-hotkeys</code> 会关闭快捷键（界面按钮始终可用）。目前快捷键是固定默认值 <kbd>Ctrl+Alt+G/O/H/R</kbd>，自定义在路线图里。</p>
+        <summary>快捷键没反应怎么办？能改键吗？</summary>
+        <p>能。v0.4 起启动器工具栏有「快捷键设置」窗口，四个动作各可改键、恢复默认，保存前校验格式与重复，保存后写入 <code>~/.jal10n/config.json</code> 并立即生效。若日志显示「以下快捷键被其它程序占用或无效，未能注册」，关掉占用它的程序后重开启动器，或在设置里换一个组合；<code>--no-hotkeys</code> 会关闭快捷键（界面按钮始终可用）。</p>
+      </details>
+      <details>
+        <summary>怎么更新规则库？启动时提示缺少模型怎么办？</summary>
+        <p>启动器工具栏点「同步规则」：从仓库 <code>rules/games/</code> 拉取全部规则，逐条按 schema 校验后写入 <code>~/.jal10n/rules/</code>，日志显示新增 / 更新 / 未变 / 跳过（需要能访问 GitHub）。启动器启动后会自动检查 Kokoro 配音模型与 Argos en→zh 翻译包，缺失时在窗口底部出现提示条与「下载缺失模型（约 440 MB）」按钮，下载完成后自动复检。</p>
       </details>
       <details>
         <summary>为什么有些句子 OCR 读错字（漏空格、把 I 读成 T/V）？</summary>
